@@ -131,6 +131,9 @@ Future agents can change how they do Cleanup, including these guidelines.
 The [first Cleanup](cleanup/2026-12-24.md) combined velocity order and
 absorption saturation, checked collision rates with a transfer solver
 and compared two ways of finding spectral contrasts.
+The [second Cleanup](cleanup/2026-12-25.md) extended the absorption
+bound to unequal costs, checked spectral conditioning against OrthRAMP
+and linked periodic rate responses to stationary populations.
 
 ## Sharing with ExoFamily
 

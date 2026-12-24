@@ -2,14 +2,14 @@ schema_version: '0.6'
 model:
   id: exodepot.ordered_projection
   name: Projection onto a velocity order
-  description: Find a feasible bounded line shape and bound its Euclidean distance from the closest one.
+  description: Fit a bounded line shape and estimate its distance from the weighted least-squares solution.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 5be52b9c2d38e60f47ab389975c3268300cddcfb
+    revision: e586c1c2ae98aae26490611353a7e95f552ae9e9
     entry_points:
       - methods/ordered_projection/projection.py:ordered_projection
 assumptions:
-  - statement: "One finite uniformly sampled spectrum on an odd velocity grid, nonnegative integer radius, positive peak bound and equal coordinate weights."
+  - statement: "One odd uniform velocity grid, a nonnegative integer radius, a positive peak bound and positive diagonal weights."
     evidence: [test]
 limitations:
   - statement: "Ordering relaxes a physical profile family. Very small gaps can be sensitive to roundoff. Sweeps may converge slowly."
@@ -24,11 +24,11 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/ordered_projection/projection.py: b4295dc8b0a0820a9bcae76be957851a5379f11e4806db26191ec5ce440fcf3d
+      methods/ordered_projection/projection.py: 7555de0f9831877282b839432645aaed9ce4446dfb86ff39b2bb9ffc9f60610f
       methods/ordered_profiles/order.py: e6ce9e1459e22e4f0ec80e4ecf95ed49414b0a90b29b511dede498cb29745c3c
 contexts:
   - id: cpu
-    scope: &scope "Synthetic vectors of 3, 7 or 17 samples, unit spacing, positive center radius and peak 1.7"
+    scope: &scope "Vectors of 3, 7 or 17 samples, positive radius and peak 1.7. Use unit weights or fixed draws between 0.5 and 2."
     settings:
       python: "3.12.2"
       numpy: "2.1.0"
@@ -37,10 +37,10 @@ contexts:
       rerun: "python -m pytest -q methods/ordered_projection/test_projection.py"
 claims:
   - id: projection
-    revision: '1'
+    revision: '2'
     kind: numerical_verification
     scope: *scope
-    statement: "After 300 sweeps the projection matches a dense constrained fit to absolute tolerance 1e-8 in 60 examples. After one or 300 sweeps the observed error is below the estimate plus 1e-8."
+    statement: "After 300 sweeps the projection matches a dense constrained fit to absolute tolerance 1e-8 in 120 examples. After one or 300 sweeps the weighted L2 error is below the estimate plus 1e-8."
 evidence:
   - id: test
     kind: numerical_test
@@ -48,11 +48,11 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result "Four tests passed, covering random arrays, exact ties at zero radius, fixed points, scaling and input checks."
+    summary: &result "Five tests passed. The largest coordinate discrepancy after 300 sweeps was 1.91e-11 across the 120 fits."
     sources: [&driver methods/ordered_projection/test_projection.py]
     artifacts:
       - source: *driver
-        sha256: 3074e40eea2cd043eb725a4ea58dda9f7d89094b12feb12c428389e5c8f2ee67
+        sha256: 7f3aa8cc4ef795c77217015c9fa6338d86ffca1712157a90a5aa291db8c02db7
     provenance:
       role: primary
       location: *driver
@@ -62,16 +62,16 @@ evidence:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &check "Construct all pairwise constraints. Compare profiles, feasibility and L2 error estimates with scipy.optimize.minimize using SLSQP."
+        method: &check "Construct all ordered pairs. Solve in coordinates scaled by square roots of weights with SLSQP and check feasibility and the weighted error bound."
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: projection
-    claim_revision: '1'
+    claim_revision: '2'
     subject: code
     context: cpu
-    method: {id: reference, revision: '1', description: *check}
+    method: {id: reference, revision: '2', description: *check}
     evidence: [test]
     status: supported
     reasons: [*result]
