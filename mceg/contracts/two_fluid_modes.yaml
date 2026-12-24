@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.two_fluid_modes
+  name: Spatial sidebands of a two-fluid shear
+  description: Eliminate neutral velocities in the transverse momentum and induction equations at a complex spectral parameter.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 90844a771f97ccccbb013fa669fcb3f7adf3a5d0
+    entry_points: [methods/two_fluid_modes/spatial.py:spatial]
+assumptions:
+  - statement: Use incompressible transverse sidebands, scalar magnetic diffusion and neutral momentum exchange.
+    evidence: [test]
+limitations:
+  - statement: The local elimination can be singular and excludes compression, Hall drift and nonlinear saturation.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/two_fluid_modes/spatial.py: 869f1a384e77fabc5084b400f24fed3992d6bc25acfaffbeb8a31094b9cb5838
+contexts:
+  - id: cpu
+    scope: &scope Synthetic periodic fields and homogeneous passive layers
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/two_fluid_modes/test_spatial.py
+claims:
+  - id: momentum
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The spatial generator satisfies the projected momentum and induction equations for the tested inputs.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed on 48 random periodic fields, a uniform layer with three drag rates and invalid or singular inputs.
+    sources: [&driver methods/two_fluid_modes/test_spatial.py]
+    artifacts:
+      - source: *driver
+        sha256: b7461989f805c8aa3b524ee5528d0b8876c47cb3c40119705920239cf8995db9
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Test the velocity and magnetic residuals computed directly on a periodic grid within 2e-11 and the passive analytic solution within 1e-14.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: momentum
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
