@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.profile_envelope
+  name: Translated profile envelopes
+  description: Bound a line discrepancy for a common nonnegative velocity mixture.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: b774528eaba0e318b4ed0befb6b940b48bb18a3a
+    entry_points:
+      - methods/profile_envelope/envelope.py:profile_envelope
+assumptions:
+  - statement: "Matched pairs of components with common nonnegative mixture weights, grid shifts and a positive reference over the window."
+    evidence: [test]
+limitations:
+  - statement: "Validity is restricted to the supplied component and offset grid. The weight sum can exceed the optimal bound."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/profile_envelope/envelope.py: 8994ff7df51e8a6db00c8a51192ff63ff6d80747d3d1403be4e8afcabc810aa2
+contexts:
+  - id: cpu
+    scope: &scope "Seven-point analytic optimum and three asymmetric signed differences on 121 points"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: "python -m pytest -q methods/profile_envelope/test_envelope.py"
+claims:
+  - id: envelope
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "The mixture upper bound covers the translated profiles to 1e-13 and the optimum in the one-component fixture agrees with two to relative tolerance 1e-10."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "4 tests passed. They include the unscaled and rescaled analytic example and direct row inequalities within 1e-14."
+    sources: [&driver methods/profile_envelope/test_envelope.py]
+    artifacts:
+      - source: *driver
+        sha256: 2f13df01adae1686234008990fa023068755a87065dbca3712b1dc9b26400c2a
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Compare with a known extremum and sum independent translations by direct convolution before checking the bound."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: envelope
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
