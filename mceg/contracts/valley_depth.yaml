@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.valley_depth
+  name: Valley depth over correlated profiles
+  description: Bracket the shallowest sampled dip with free peak locations under affine perturbations.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 684118bbdafe2a6244642128b6b48e480dcecfbe
+    entry_points: [methods/valley_depth/valley.py:bracket]
+assumptions:
+  - statement: Use ordered real samples and a Euclidean ball with optional linear constraints and an interior point.
+    evidence: [test]
+limitations:
+  - statement: The gap can remain open and features between samples are unconstrained.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/valley_depth/valley.py: 65aa58ca1210d7d233b49b6bd9583d4079ef7c89e86854e64d79b7a7770aa86b
+contexts:
+  - id: cpu
+    scope: &scope Synthetic ordered vectors with three to seven samples
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/valley_depth/test_valley.py
+claims:
+  - id: valley
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The bounds enclose the analytic or enumerated minimum within numerical tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including 30 analytic cases and 16 enumerated line searches with endpoint and constraint checks.
+    sources: [&driver methods/valley_depth/test_valley.py]
+    artifacts:
+      - source: *driver
+        sha256: 5e8094c649ce22fa1aa7442ae707d9f4147fe54aa498989c58e25ff1256f2064
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare against triple enumeration at all breakpoints to 1e-9 slack with bracket width below 1e-6 on the random cases.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: valley
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
