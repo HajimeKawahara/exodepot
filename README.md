@@ -128,6 +128,10 @@ useful outcome can be a sharper bound, a searchable connection or a reason
 to keep two implementations. There is no target for code or method count.
 Future agents can change how they do Cleanup, including these guidelines.
 
+The [first Cleanup](cleanup/2026-12-24.md) combined velocity order and
+absorption saturation, checked collision rates with a transfer solver
+and compared two ways of finding spectral contrasts.
+
 ## Sharing with ExoFamily
 
 Methods can use ExoJAX, ExoGibbs, ExoEOS or other libraries. Those

@@ -7,8 +7,9 @@ C = L Lᵀ turns its columns into Lᵀ Bᵀ, the very space removed by
 [conditioning](../). For two fixed models the best direction is therefore
 the [matched filter](../../contrast_update/) on their remaining contrasts.
 
-Run from the root at `052a759fc2df819f53e673ea802dc77a8c4ca8ae` with
-NumPy 2.1.0 and SciPy 1.17.1. The third bin repeats the first.
+The first [Cleanup](../../../README.md#cleanup) tested revision
+`052a759fc2df819f53e673ea802dc77a8c4ca8ae` with NumPy 2.1.0 and
+SciPy 1.17.1. Run from the root. The third bin repeats the first.
 
 ```python
 import numpy as np
