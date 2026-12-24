@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.mixture_load
+  name: Minimum resource cost of a positive mixture
+  description: Bound the peak or mean cost needed for a signed response under two local budgets.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: e428686f80555b820b17784fbf9076018052250b
+    entry_points:
+      - methods/mixture_load/load.py:minimum_load
+assumptions:
+  - statement: "A linear response in nonnegative independent weights per row. Each row has unit weight and unit flux budgets. Component fluxes and costs are nonnegative."
+    evidence: [test]
+limitations:
+  - statement: "Floating point linear programming requires well-scaled input. Coupling between rows or interpreting a response bound as a realizable mixture requires additional checks."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/mixture_load/load.py: 7364ed949be03e3c2ec2c188cc1aef3c0c3fc7fc13118970652da8b942337755
+contexts:
+  - id: cpu
+    scope: &scope "Synthetic single-row polygons with two components and analytic one- and two-row examples"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: "python -m pytest -q methods/mixture_load/test_load.py"
+claims:
+  - id: minimum
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "Numerical peak and mean costs and the repaired lower bounds agree with direct minimization on 40 two-component polygons."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed including unequal peak and mean, unused area, a binding flux budget, infeasibility, and invalid inputs."
+    sources: [&driver methods/mixture_load/test_load.py]
+    artifacts:
+      - source: *driver
+        sha256: 86075318ed6124fcb6396df5a4c4c60eb2cc910e87ca5faea47d8698b3c0682b
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Intersect every pair of polygon edges. Minimize cost over all feasible vertices and compare to both optimizer and lower bound with absolute tolerance 1e-10. Check unequal peak and mean analytically."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: minimum
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
