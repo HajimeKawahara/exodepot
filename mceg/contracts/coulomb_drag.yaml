@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.coulomb_drag
+  name: Coulomb friction and the lower drift root
+  description: Evaluate the Chandrasekhar function and invert the increasing branch.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 5cab4c84c48d5c522da0c42352698f1c2b9ca236
+    entry_points: [methods/coulomb_drag/coulomb.py:drift]
+assumptions:
+  - statement: Use nonnegative dimensionless load and speed magnitudes for Maxwellian fluids.
+    evidence: [test]
+limitations:
+  - statement: The fixed load ignores acceleration feedback, other interactions and evolution.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/coulomb_drag/coulomb.py: ebdf8c1ca6b7d4de4ced068ade43908ff9c020961f1dfc2c4f76fefbea21b88e
+contexts:
+  - id: cpu
+    scope: &scope Synthetic float64 velocities and loads up to and beyond the drag maximum
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/coulomb_drag/test_coulomb.py
+claims:
+  - id: root
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The function matches quadrature and returns the low root or a missing value above turnover.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including small drift, a second root, the drag maximum and invalid inputs.
+    sources: [&driver methods/coulomb_drag/test_coulomb.py]
+    artifacts:
+      - source: *driver
+        sha256: d830b99985fdc136ceea9475859d394f3ad4cbf946ceb3a2f4b3808cce8e3f39
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check the velocity integral, round trips and values around the stationary point.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: root
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
