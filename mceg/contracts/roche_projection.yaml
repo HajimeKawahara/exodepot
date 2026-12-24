@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.roche_projection
+  name: Projected rotating stellar surface
+  description: Find surface intersections and local gravity in the rigidly rotating Roche model.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 7b903a779c9a967745af25e772382587c9af9a67
+    entry_points:
+      - methods/roche_projection/roche.py:project_roche
+assumptions:
+  - statement: "Point mass potential, rigid rotation and dimensionless rotation in [0, 0.4]."
+    evidence: [test]
+limitations:
+  - statement: "Surface values alone specify neither local intensity nor finite pixel coverage. Tangent classification is sensitive to rounding."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/roche_projection/roche.py: d9b91eee75eda04f0be5f48cbcb77179432f09196223d7af7cdf0c46c71eaba5
+contexts:
+  - id: cpu
+    scope: &scope "Spherical grid, poles and equators at rotations 0.15 and 0.4, and 4096 rays at a tilt with rotation 0.22"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/roche_projection/test_roche.py"
+claims:
+  - id: surface
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "Visible tilted rays satisfy the equipotential to absolute tolerance 1e-12 and spin reversal preserves gravity and reverses projected velocity."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "4 tests passed. The tilted fixture includes a visible point with negative line-of-sight coordinate."
+    sources: [&driver methods/roche_projection/test_roche.py]
+    artifacts:
+      - source: *driver
+        sha256: 66d45476f3ee6d88744555a074e5792c8cbb457afbf1d1aaf8d78b2844d84da2
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Evaluate the potential on the returned surface. Compare the sphere and axial views with analytic radii and gravity."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: surface
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
