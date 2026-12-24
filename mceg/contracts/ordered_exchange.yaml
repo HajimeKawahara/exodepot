@@ -1,0 +1,78 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ordered_exchange
+  name: Excess and loss under velocity order
+  description: Return separate prices for emission beyond a speed limit and local loss under one- or two-sided profile order.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 4a338745b9fb8ede96f0a3a6dca15f810687a0fd
+    entry_points:
+      - methods/ordered_exchange/prices.py:exchange_bound
+assumptions:
+  - statement: "A signed linear response in ordered light, nonnegative excess outside the allowed centers and nonnegative loss. Odd uniform grids and a unit bound on ordered light."
+    evidence: [test]
+limitations:
+  - statement: "The price construction can be loose. A transfer model must justify this decomposition independently. Finite precision and grid errors require separate checks."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ordered_exchange/prices.py: d3aa869e604306a796d23888bb29e3715ed9926633094068987c5fd96433f6cc
+      methods/ordered_budget/budget.py: 54326fa42c0bdf7825d6479cb5567820a53a216ec63f63ef4b55f98993f7508d
+      methods/ordered_profiles/order.py: e6ce9e1459e22e4f0ec80e4ecf95ed49414b0a90b29b511dede498cb29745c3c
+contexts:
+  - id: cpu
+    scope: &scope "Synthetic two-sided and one-sided orders on nine and eleven samples using independent linear programs with and without defects"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: "python -m pytest -q methods/ordered_exchange/test_prices.py"
+claims:
+  - id: exchange
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "The ordered limit agrees with explicit linear programs. After charging the two prices, the perturbed statistic stays below that limit in all 60 defect examples."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed including 60 ordered rows, 60 defect examples, the unrestricted sum and invalid inputs."
+    sources: [&driver methods/ordered_exchange/test_prices.py]
+    artifacts:
+      - source: *driver
+        sha256: 735e022a756f4349554f86d41aa1971614b16572ca710869801bca9bc6134e5a
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Build order constraints from pairwise distances. Compare supports to 1e-11 and maximize the signed objective minus its charges with tolerance 1e-10."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: exchange
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
