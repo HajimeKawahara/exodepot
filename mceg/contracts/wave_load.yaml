@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.wave_load
+  name: Transmission and forcing in a damped scalar wave stack
+  description: Evaluate the outgoing loads on a source sheet and their dissipative losses.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 9fbc225308aa24d8929c38a131d548e8668f0c67
+    entry_points: [methods/wave_load/waves.py:load, methods/wave_load/waves.py:drive]
+assumptions:
+  - statement: Use continuity of the field and its derivative and the same root mean square driving speed on either side.
+    evidence: [test]
+limitations:
+  - statement: The cases exclude active media and conversion between wave modes.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/wave_load/waves.py: d953687b1d25e4661c7b27c0c10ee63674340a20b3a4d7f34031d4514c4cc5d5
+contexts:
+  - id: cpu
+    scope: &scope Passive stacks with synthetic complex wavenumbers, uniform layers and prescribed sheet impedances
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/wave_load/test_waves.py
+claims:
+  - id: budget
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The layer fluxes agree with separate transfer matrices and the driver matches the analytic examples.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including 80 five-layer systems, lossless matching, an opaque layer and input checks.
+    sources: [&driver methods/wave_load/test_waves.py]
+    artifacts:
+      - source: *driver
+        sha256: ae174fe7c9087ec747865154d90f096b11c04d825f1ba58f073ef7fbe17dca37
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare admittances and powers against direct matrix propagation to absolute tolerance 2e-13.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: budget
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
