@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.cooling_path
+  name: Time and length for steady cooling
+  description: Integrate travel time and distance on a prescribed energy path with linear loss and speed.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 6d80b3543e8779defb9aaf579dbda4f5fc4ac469
+    entry_points: [methods/cooling_path/path_integral.py:cooling_steps]
+assumptions:
+  - statement: Use nonincreasing specific energy and positive speed on a resolved trajectory.
+    evidence: [test]
+limitations:
+  - statement: The tests use synthetic paths and leave the physical energy law unspecified.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/cooling_path/path_integral.py: 94797734151dbae949eec9ce6b8d6e53c10b0ab324949602dadd776a3ebba533
+contexts:
+  - id: cpu
+    scope: &scope Float64 limits and piecewise linear interpolation in specific energy
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/cooling_path/test_path_integral.py
+claims:
+  - id: intervals
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Interval times and distances reproduce the reference integrals for the synthetic trajectories.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed for constant and varying loss, a large dynamic range, stalled steps and invalid inputs.
+    sources: [&driver methods/cooling_path/test_path_integral.py]
+    artifacts:
+      - source: *driver
+        sha256: bab83ca0e318258a79fcccd48ad390223d86630ab3cb3d6452e4f1368adc7197
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with closed forms and 160-point Gauss quadrature to relative tolerance 1e-12 for moderate loss ratios.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: intervals
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
