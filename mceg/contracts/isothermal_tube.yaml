@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.isothermal_tube
+  name: Isothermal nozzle flow with a signed throat coordinate
+  description: Solve for the log Mach number from the steady Bernoulli relation.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: cb7d62def9cb2c7193a6be1e6e49a37d12b6453e
+    entry_points: [methods/isothermal_tube/tube.py:log_mach]
+assumptions:
+  - statement: Use a nonnegative energy excess over the sonic value with the specified velocity branch.
+    evidence: [test]
+limitations:
+  - statement: The method omits shocks, transverse forces and the energy required for isothermality.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/isothermal_tube/tube.py: 133229998646b8226341b5bce9469edd1ada37f54fa282137e5f6ac67aacae4a
+contexts:
+  - id: cpu
+    scope: &scope Double precision on the CPU for a signed coordinate from minus twenty to twenty
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/isothermal_tube/test_tube.py
+claims:
+  - id: mach
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Both branches agree with scalar root finding and the specified slope at zero is finite.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed covering 600 roots, the sonic series, four derivative checks and spherical flow.
+    sources: [&driver methods/isothermal_tube/test_tube.py]
+    artifacts:
+      - source: *driver
+        sha256: e90e7a4557396d38b39a81bc7867212b592c16668f70b6497e22063a552544f8
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare log Mach numbers to Brent roots with absolute tolerance 1e-12 and relative tolerance 1e-13.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: mach
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
