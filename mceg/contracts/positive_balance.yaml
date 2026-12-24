@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.positive_balance
+  name: Minimum sum of positive balances
+  description: Bound the positive part before combining zones that produce or remove a quantity.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 249450fcb73f3f0614adafcac78a7d27ea5397d2
+    entry_points: [methods/positive_balance/balance.py:positive_sum]
+assumptions:
+  - statement: Use finite nondegenerate boxes and a whitened residual allowance with slack at the best fit.
+    evidence: [test]
+limitations:
+  - statement: The tests cover numerical behavior on selected examples. The physical use of a balance is application dependent.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/positive_balance/balance.py: 83e8893109f8bc004cf6f8206d5fb04beeac57a659321f0bef174eef293f345a
+      methods/box_diagnostic/extrema.py: bece17d3a4a6f3c96592e5bff10c6ea2a042c5d853066514e6178ebaef305bd9
+contexts:
+  - id: cpu
+    scope: &scope A canceling pair, an active threshold, twelve synthetic piecewise linear functions and invalid inputs
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/positive_balance/test_balance.py
+claims:
+  - id: cost
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The returned bounds enclose the tested analytic minima to numerical tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed, including scalar breakpoint enumeration and a mixed two-variable cost.
+    sources: [&driver methods/positive_balance/test_balance.py]
+    artifacts:
+      - source: *driver
+        sha256: 020a9e2a694c5bcba86490f1f10e900b877438aff3a4cc8f204e9253b26b903d
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check analytic solutions and compare against all scalar breakpoints with a bracket width below 0.00001.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: cost
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
