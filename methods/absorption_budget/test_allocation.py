@@ -11,6 +11,9 @@ def test_equal_efficiencies():
     a, p = allocation(g, c, b, opacity=True)
     np.testing.assert_allclose(a, -6*np.expm1(-b/3))
     np.testing.assert_allclose(p, 2*np.exp(-b/3))
+    # The price rounds to 2, but the absorbed signal is still resolvable.
+    tiny, _ = allocation(g, c, 1e-20, opacity=True)
+    np.testing.assert_allclose(tiny, 2e-20, atol=0, rtol=1e-14)
     y, q = allocation(g, c, b)
     np.testing.assert_allclose(y, np.minimum(2*b, 6.))
     np.testing.assert_allclose(q, np.where(b < 3., 2., 0.))

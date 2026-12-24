@@ -35,7 +35,9 @@ def allocation(gain, cost, budget, *, opacity=False):
         threshold = np.maximum.accumulate(L - C*logs)
         k = np.maximum(0, np.searchsorted(threshold, b, side="right") - 1)
         price = r[0]*np.exp((L[k] - b)/C[k])
-        value = G[k] - price*C[k]
+        # While only the top efficiency is active, equal depths avoid
+        # cancellation even when the price rounds to the initial slope.
+        value = np.where(r[k] == r[0], -G[k]*np.expm1(-b/C[k]), G[k] - price*C[k])
     else:
         k = np.searchsorted(C, b, side="right")
         price = np.r_[r, 0.][k]
