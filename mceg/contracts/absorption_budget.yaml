@@ -5,7 +5,7 @@ model:
   description: Return a concave response and supporting price for optical depth or coverage allocations.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/ExoDepot
-    revision: 3d708f3f72fe56c06b8a4afb41100cee0fa20df0
+    revision: e91f38285f35e935b7b41de331e88ffd75d171be
     entry_points: [methods/absorption_budget/allocation.py:allocation]
 assumptions:
   - statement: Each cell has a positive cost and either saturating exponential absorption or capped linear coverage.
@@ -19,10 +19,10 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/absorption_budget/allocation.py: a11839425e9eed9bd29b7a558a40fee50021529586cf381c431447ddec73b2aa
+      methods/absorption_budget/allocation.py: 1fc536260b4db6b084b4296d1458951c6eb9db66739c21d1a5ae8f05d111bc74
 contexts:
   - id: cpu
-    scope: &scope Positive cell costs, signed gains, two response laws and five budget levels
+    scope: &scope Five budgets for two response laws plus equal efficiency absorption at budget 1e-20
     settings:
       python: "3.12.2"
       numpy: "2.1.0"
@@ -31,10 +31,10 @@ contexts:
       rerun: python -m pytest -q methods/absorption_budget/test_allocation.py
 claims:
   - id: budget
-    revision: '1'
+    revision: '2'
     kind: numerical_verification
     scope: *scope
-    statement: The maximum agrees with independent constrained optimizers and the tangent bounds the sampled response.
+    statement: The maximum agrees with constrained optimizers, the tangent bounds the sampled response and the tiny budget gives 2e-20 at relative tolerance 1e-14.
 evidence:
   - id: test
     kind: numerical_test
@@ -42,26 +42,26 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Four tests passed including 80 synthetic optimizer comparisons, equal efficiencies, broadcasting and invalid inputs.
+    summary: &result Four tests passed including 80 optimizer comparisons and the regression for cancellation at the initial slope.
     sources: [&driver methods/absorption_budget/test_allocation.py]
     artifacts:
       - source: *driver
-        sha256: 00a789ceb35bea78f064a75026b5e6e7432dad4660fb4e0882b9328ffb54cf7e
+        sha256: 65b30ee7dd2d7f8ee52bef4e786d5512cdfcec7adb5b7ab70f3b025a150fcecd
     provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
     reviews:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &check Compare values with linear programming and SLSQP to 1e-8 and check sampled supporting lines to 1e-10.
+        method: &check Compare linear programming and SLSQP to 1e-8, supporting lines to 1e-10 and the small-budget limit with zero absolute tolerance.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: budget
-    claim_revision: '1'
+    claim_revision: '2'
     subject: code
     context: cpu
-    method: {id: reference, revision: '1', description: *check}
+    method: {id: reference, revision: '2', description: *check}
     evidence: [test]
     status: supported
     reasons: [*result]

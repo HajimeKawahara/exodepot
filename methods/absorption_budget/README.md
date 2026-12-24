@@ -31,6 +31,13 @@ slope. For any budget b, the tangent value(B) + price(B) (b − B)
 bounds the response from above. Independent groups with the same budget
 can be combined by summing values and prices with nonnegative weights.
 
+With the example inputs and B = 1e-20, the price rounds to 2. Subtracting
+price times active cost from active gain gave zero in the
+[original version](https://github.com/HajimeKawahara/ExoDepot/blob/b8b1762b80c355b257bbfd4361d51c1f7c1b9fbf/mceg/contracts/absorption_budget.yaml).
+While only the top efficiency is active, evaluating the common absorption
+with `expm1` recovers 2e-20. The original optimizer checks used larger
+positive budgets.
+
 Original NumPy implementation for finite, well-scaled inputs. Check
 roundoff for very small budgets, extreme ratios or near ties. Numerical
 tests use SciPy and pytest.
