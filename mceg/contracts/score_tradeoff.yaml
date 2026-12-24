@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.score_tradeoff
+  name: Conditional bounds on two concave scores
+  description: Combine feasible points and ceilings on weighted sums to constrain a second score.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ab0b076c8f68970d32d8b8a61a81848bd7d6ad8e
+    entry_points: [methods/score_tradeoff/frontier.py:tradeoff]
+assumptions:
+  - statement: Use a common convex feasible set, concave scores and valid upper bounds on nonnegative weighted sums.
+    evidence: [test]
+limitations:
+  - statement: The tests cannot validate the supplied ceilings or feasibility in a new application. Scaling and roundoff matter near a floor.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/score_tradeoff/frontier.py: b06547a615302c3cc836acbf15b25eb2a2a2f67df54ee88f95f7fa08d6c4dfd7
+contexts:
+  - id: cpu
+    scope: &scope A line segment, two quadratic gains, sixteen random simplices and cases with missing or inconsistent bounds.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/score_tradeoff/test_frontier.py
+claims:
+  - id: bounds
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The lower bound agrees with the simplex program and the bounds cover the analytic tradeoffs.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including 31 floors on quadratic gains and 16 independent linear programs.
+    sources: [&driver methods/score_tradeoff/test_frontier.py]
+    artifacts:
+      - source: *driver
+        sha256: 46b05c950ecc8f092e77bdd223da12301f674736dcefe24c277bc3230f674cc7
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with closed forms and SciPy HiGHS optima to 1e-9 and check infeasible and unresolved cases.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: bounds
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
