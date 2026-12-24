@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.interior_modes
+  name: Interior modes of a driven wave stack
+  description: Eliminate reflected fields to sample layers without inverse propagation factors.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ab2d88839ed7ba05eb4ad9935cac67b1a1b09898
+    entry_points: [methods/interior_modes/interior.py:interior]
+assumptions:
+  - statement: Use nonamplifying one-way factors shared by both directions and nonsingular intermediate pivots.
+    evidence: [test]
+limitations:
+  - statement: The tests concern short synthetic stacks with small interface coupling and one opaque layer.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/interior_modes/interior.py: ae638e5e4d70d7685a4f4e3825ccc45f2d8ff3fb2b107c1f85e3e1963bccc6cd
+contexts:
+  - id: cpu
+    scope: &scope One or three channels with incident waves at both ends
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/interior_modes/test_interior.py
+claims:
+  - id: method
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The face amplitudes agree with direct products for moderate propagation and remain finite in the tested opaque case.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including two random six-layer products with four incident cases each and an opaque middle layer.
+    sources: [&driver methods/interior_modes/test_interior.py]
+    artifacts:
+      - source: *driver
+        sha256: e5ab880e7fa963bbbef2e78d5938533f738800ed73ded30ed7bd6e0a7fdf9afa
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare forward and backward face fields to direct solves with 1e-12 relative and absolute tolerances and check analytic limits.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: method
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
