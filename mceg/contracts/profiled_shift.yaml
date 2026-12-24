@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.profiled_shift
+  name: Common Doppler shift with uncertain line amplitudes
+  description: Maximize a summed matched filter gain with bounded independent scales and a shared velocity.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: f99824769cb9af6bcd50f35893743ba06acf660c
+    entry_points: [methods/profiled_shift/peak.py:profiled_shift]
+assumptions:
+  - statement: Independent whitened line groups with quadratic cross terms and strictly positive quadratic squared norms on each segment.
+    evidence: [test]
+limitations:
+  - statement: Root conditioning and interpolation errors require separate checks on real spectra.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic spectra only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/profiled_shift/peak.py: 219eca5c4e3b9f1bb4dcdb8a875ebc80ad451a0319f4f344cb76f96fc77d5ec8
+contexts:
+  - id: cpu
+    scope: &scope Synthetic linear templates with one to three lines and bounded or fixed amplitudes
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/profiled_shift/test_peak.py
+claims:
+  - id: shift
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The fitted gains agree with direct pixel fits in the synthetic cases.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including an off-grid recovery, fixed and clipped scales, 30 random profiles and invalid arguments.
+    sources: [&driver methods/profiled_shift/test_peak.py]
+    artifacts:
+      - source: *driver
+        sha256: 186c35714db7c5d62049185430d1ebb747f608303a197ec3190a6a3499de36fa
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare the gain with a 601-point scan and local scalar refinements to 1e-8 absolute error.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: shift
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
