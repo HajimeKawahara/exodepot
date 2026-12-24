@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.periodic_hill
+  name: Periodic planar Hill orbits
+  description: Solve a symmetric quarter orbit and integrate its planar and vertical variations.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: c631466141dada43f99bc9a6731790c5b27980b0
+    entry_points: [methods/periodic_hill/hill.py:orbit, methods/periodic_hill/hill.py:stability]
+assumptions:
+  - statement: Use Hill units and a smooth periodic branch with monotone angle.
+    evidence: [test]
+limitations:
+  - statement: The tests concern a few symmetric ballistic trajectories. Other branches and nonlinear stability remain open.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/periodic_hill/hill.py: 02f015f43fa33e2c57db412023fdda5212e07baa2e8c184e10d8ca070a1ce89c
+contexts:
+  - id: cpu
+    scope: &scope Circular seeds for both senses of motion at synthetic radii in Hill units
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/periodic_hill/test_hill.py
+claims:
+  - id: orbits
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The computed periods close the Cartesian trajectories and the traces match perturbation estimates.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including Jacobi conservation and three Cartesian integrations.
+    sources: [&driver methods/periodic_hill/test_hill.py]
+    artifacts:
+      - source: *driver
+        sha256: 83562a9453a88b7bb7bfacde15bd4a09f148c6aa946000a5340ea1d5dd44959e
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check closure at absolute tolerance 1e-8 and the variational traces by centered differences at absolute tolerance 2e-6.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: orbits
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
