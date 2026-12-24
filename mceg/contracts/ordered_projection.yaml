@@ -1,0 +1,77 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ordered_projection
+  name: Projection onto a velocity order
+  description: Find a feasible bounded line shape and bound its Euclidean distance from the closest one.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 5be52b9c2d38e60f47ab389975c3268300cddcfb
+    entry_points:
+      - methods/ordered_projection/projection.py:ordered_projection
+assumptions:
+  - statement: "One finite uniformly sampled spectrum on an odd velocity grid, nonnegative integer radius, positive peak bound and equal coordinate weights."
+    evidence: [test]
+limitations:
+  - statement: "Ordering relaxes a physical profile family. Very small gaps can be sensitive to roundoff. Sweeps may converge slowly."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ordered_projection/projection.py: b4295dc8b0a0820a9bcae76be957851a5379f11e4806db26191ec5ce440fcf3d
+      methods/ordered_profiles/order.py: e6ce9e1459e22e4f0ec80e4ecf95ed49414b0a90b29b511dede498cb29745c3c
+contexts:
+  - id: cpu
+    scope: &scope "Synthetic vectors of 3, 7 or 17 samples, unit spacing, positive center radius and peak 1.7"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: "python -m pytest -q methods/ordered_projection/test_projection.py"
+claims:
+  - id: projection
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "After 300 sweeps the projection matches a dense constrained fit to absolute tolerance 1e-8 in 60 examples. After one or 300 sweeps the observed error is below the estimate plus 1e-8."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed, covering random arrays, exact ties at zero radius, fixed points, scaling and input checks."
+    sources: [&driver methods/ordered_projection/test_projection.py]
+    artifacts:
+      - source: *driver
+        sha256: 3074e40eea2cd043eb725a4ea58dda9f7d89094b12feb12c428389e5c8f2ee67
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Construct all pairwise constraints. Compare profiles, feasibility and L2 error estimates with scipy.optimize.minimize using SLSQP."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: projection
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
