@@ -1,0 +1,78 @@
+schema_version: '0.6'
+model:
+  id: exodepot.line_exchange
+  name: Resolved line exchange in a mixed segment
+  description: Separate positive and negative local changes of intensity from one transition, including any internal crossing.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 11eae63b91bb325273cf3bab201bcc3f280512bc
+    entry_points:
+      - methods/line_exchange/exchange.py:line_changes
+assumptions:
+  - statement: "Homogeneous segment, prescribed total and line source functions and nonnegative line and total optical depths with the line depth bounded by the total."
+    evidence: [test]
+limitations:
+  - statement: "The exchange can count repeated interactions. The tests leave angular averaging, derivative behavior and populations open."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/line_exchange/exchange.py: 7fb71ec2b7e0825cc140e555f9ab870d7514fc480e67c31ad0cfe8bc4c23a724
+      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+contexts:
+  - id: cpu
+    scope: &scope "Synthetic homogeneous segments on CPU with prescribed incident intensity and two source functions"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      jax: "0.10.0"
+      rerun: "python -m pytest -q methods/line_exchange/test_exchange.py"
+claims:
+  - id: exchange
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "Each contribution agrees with direct integration on the crossing fixtures and survives segment subdivision within 1e-11 relative plus 1e-13 absolute error."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed, including 1820 subdivision examples, zero depth and a thick limit for a pure line."
+    sources: [&driver methods/line_exchange/test_exchange.py]
+    artifacts:
+      - source: *driver
+        sha256: d08f7008aac88af9a5a99446581b451dd69924603e70a06b50da70e5fdfef686
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Integrate both signs by quadrature and propagate across two half segments before comparing to a full segment."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: exchange
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
