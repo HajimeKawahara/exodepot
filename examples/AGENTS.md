@@ -1,7 +1,7 @@
 ## Reuse and share scientific methods
 
-- Before implementing a new method, check ExoFamily first, then search
-  exodepot with relevant terms, e.g. `python ~/exodepot/depot.py --json NLTE`.
+- Before implementing a new method, check ExoFamily and OrthRAMP first,
+  then search exodepot, e.g. `python ~/exodepot/depot.py --json NLTE`.
   Prioritize ongoing experiments. Working implementations can stay in place.
 - Inspect the code, assumptions and available MCEG evidence. Adapt or repair
   the method as needed, verify a relevant limit and record the revision used.

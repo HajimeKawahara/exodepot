@@ -135,11 +135,11 @@ The [second Cleanup](cleanup/2026-12-25.md) extended the absorption
 bound to unequal costs, checked spectral conditioning against OrthRAMP
 and linked periodic rate responses to stationary populations.
 
-## Sharing with ExoFamily
+## Sharing with ExoFamily and OrthRAMP
 
-Methods can use ExoJAX, ExoGibbs, ExoEOS or other libraries. Those
+Methods can use ExoJAX, ExoGibbs, ExoEOS, OrthRAMP or other libraries. Those
 libraries must stay independent of exodepot. Each entry evolves on its
-own. No ExoFamily fork or coordinated release is needed.
+own. No upstream fork or coordinated release is needed.
 
 When a useful part could serve several studies, an agent can write
 `UPSTREAM.md` in that entry. The candidate list shows these arguments.

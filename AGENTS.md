@@ -40,11 +40,12 @@ directly to `main`. Keep unrelated work intact.
 - Keep secrets, unpublished results, large inputs, logs, caches and local
   trial stores out of Git. Prefer a few kilobytes of text per record.
   Link existing immutable evidence. Publish only redistributable material.
-  Keep ExoFamily dependencies pointing from here to the libraries.
+  Methods here may depend on ExoFamily libraries and OrthRAMP. Never
+  make exodepot a dependency of those projects.
 - If a reusable part warrants discussion, state the target, evidence, gaps
   and next test in `UPSTREAM.md`. Run `python depot.py --candidates` to find
-  such notes. Never automatically open an upstream PR, change an ExoFamily
-  repository or add an ExoFamily dependency on exodepot.
+  such notes. Never automatically open an upstream PR or modify an
+  ExoFamily or OrthRAMP repository.
 
 ## Cleanup
 
