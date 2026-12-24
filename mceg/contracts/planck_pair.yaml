@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.planck_pair
+  name: A common temperature for two Planck intensities
+  description: Bracket a linear combination of two brightnesses normalized at the maximum temperature.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 7e804dc017bee2ee89812e1eea9d5fcbfcb380ba
+    entry_points: [methods/planck_pair/thermal_pair.py:support]
+assumptions:
+  - statement: Use two ordered positive wavenumbers in inverse cm, a positive temperature limit and float64.
+    evidence: [test]
+limitations:
+  - statement: The test omits extended passbands and changes in transmission or source populations.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/planck_pair/thermal_pair.py: f35adcdf52f187406b6f7946fe1bca2665fe622f31495762d98458cab6a00509
+contexts:
+  - id: cpu
+    scope: &scope A frequency ratio of two, three additional color curves and synthetic weights
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      exojax_revision: "ba07a0c0f1d2ec1ecbdb29c55272c085520af9c6"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/planck_pair/test_thermal_pair.py
+claims:
+  - id: support
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The analytic optima lie in the numerical brackets and the sampled checks satisfy their ceilings within floating point tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed for an analytic color law, 42 pairs of weights on each of three curves and invalid inputs.
+    sources: [&driver methods/planck_pair/test_thermal_pair.py]
+    artifacts:
+      - source: *driver
+        sha256: 78d5ee0414e2e9b4e581c464666e39c6e8c0c6df8dbc008f78f788a55740584d
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with rational intensities at twice the wavenumber and bound a 5001 point grid per additional curve.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: support
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
