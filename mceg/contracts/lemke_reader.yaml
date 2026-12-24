@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.lemke_reader
+  name: Read combined Lemke hydrogen tables
+  description: Read the grids and log profiles and preserve the quality flags for each line.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: f96223b52ccd3480b9b77de41ca53c3e6d3e5c03
+    entry_points: [methods/lemke_reader/lemke.py:read_lemke]
+assumptions:
+  - statement: Use the combined whitespace layout with matching lower and upper level tags.
+    evidence: [test]
+limitations:
+  - statement: The tests cover invented tables only and do not address the accuracy of the physical profiles.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/lemke_reader/lemke.py: 19b2866469ca840d597396127319cbf374c3f92dd71973a3cf388f6890c871cb
+contexts:
+  - id: cpu
+    scope: &scope Two small synthetic series and selected invalid inputs
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/lemke_reader/test_lemke.py
+claims:
+  - id: method
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The arrays recover the supplied grids, profiles and signed quality flags in density, temperature, detuning order.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed covering three synthetic transitions, duplicate labels, incomplete records and invalid grids and values.
+    sources: [&driver methods/lemke_reader/test_lemke.py]
+    artifacts:
+      - source: *driver
+        sha256: 35fe0a4f60e78f3fed0153ae6b3fd4727f765a3fbdbe547206aae491175246a3
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check exact array equality with explicit grids and sequences and require errors on the malformed cases.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: method
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
