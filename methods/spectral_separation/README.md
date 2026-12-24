@@ -49,6 +49,8 @@ distance alone cannot bound the power of arbitrary tests.
 
 Use the [stellar contamination bound](../stellar_contamination_bound)
 to recheck a fixed statistic over continuous covering fractions.
+For separation after observing exact bin means, see the
+[conditional filter example](../conditional_spectra/uses/separation.md).
 
 Adapted from transmission spectroscopy work in
 [exojax-examples](https://github.com/HajimeKawahara/exojax-examples).
