@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.pedersen_floor
+  name: Lower bounds for steady meridional flow across a magnetic field
+  description: Compute minimum dissipation at fixed neutral speed or fixed ion speed.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: f1c86e2a6c7143439d33a33d9d5d5775f1e35596
+    entry_points: [methods/pedersen_floor/floor.py:floor]
+assumptions:
+  - statement: Use linear pair coupling and azimuthal momentum balance with zero azimuthal electric field.
+    evidence: [test]
+limitations:
+  - statement: The test omits external torques, charged inertia, current closure and nonlinear collision rates.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/pedersen_floor/floor.py: 760abd509437fdc72ea27d9f14c49ccca75ca269e4ae6a8f1b4bbc42a1b1076d
+contexts:
+  - id: cpu
+    scope: &scope Random positive coefficients, decoupled charges, high field and scaling limits
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/pedersen_floor/test_floor.py
+claims:
+  - id: budget
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Each coefficient gives the constrained minimum for a unit speed in the tested systems.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including 100 five-velocity solutions, independent charges, scaling and invalid inputs.
+    sources: [&driver methods/pedersen_floor/test_floor.py]
+    artifacts:
+      - source: *driver
+        sha256: d5d069ccc09599763118de4083b2fc9724b5459af8be4a32836f8a650b08a5d4
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Use a separate equality-constrained solve and compare its dissipation to relative tolerance 2e-12.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: budget
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
