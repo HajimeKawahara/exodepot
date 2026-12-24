@@ -1,0 +1,115 @@
+schema_version: '0.6'
+model:
+  id: exodepot.spherical_shell_transfer.uniform_sphere
+  name: Escape fraction of a homogeneous emitting sphere
+  description: >-
+    Can a shell sweep recover the fraction of emitted photons reaching vacuum?
+    Both estimates agree with each other even when the quadrature is too coarse.
+    Comparing with the analytic integral exposes the missing accuracy.
+  implementation: &solver
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 7cd9d9b921bc08eacb8ffc7a4a5247794570a038
+    entry_points:
+      - methods/spherical_shell_transfer/spherical.py:spherical_shell_paths
+      - methods/spherical_shell_transfer/spherical.py:spherical_shell_transfer
+assumptions:
+  - statement: Static unit sphere, uniform unit emissivity, no scattering, no core and dark boundaries.
+    evidence: [coarse_run, fine_run]
+limitations:
+  - statement: Both estimates use the same rays. Their agreement alone cannot establish quadrature accuracy.
+    evidence: [coarse_run]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic transfer gives no evidence of agreement with any observed object.
+    evidence: [fine_run]
+subjects:
+  - id: shell
+    implementation: *solver
+    selected_files:
+      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+contexts:
+  - id: coarse
+    scope: Four Gauss-Legendre nodes in the direction cosine
+    settings:
+      nodes: 4
+      <<: &environment
+        radial_depths: "0, 0.1, 1, 10, 100"
+        python: "3.12.2"
+        jax: "0.12.2"
+        jaxlib: "0.12.2"
+        numpy: "2.5.5"
+        backend: cpu
+        precision: float64
+  - id: fine
+    scope: Sixty-four Gauss-Legendre nodes in the direction cosine
+    settings: {<<: *environment, nodes: 64}
+claims:
+  - id: accuracy
+    revision: '1'
+    kind: numerical_verification
+    scope: Both surface emission and volume balance at the five recorded depths
+    statement: The maximum absolute error in escape fraction is at most 1e-11.
+evidence:
+  - id: coarse_run
+    kind: numerical_test
+    result: failed
+    subject: shell
+    context: coarse
+    scope: The coarse diagnostic in the completed run
+    summary: Both errors reached 9.87977e-5 at depth 10. The estimates differed by at most 2.23e-16.
+    sources: &sources [methods/spherical_shell_transfer/escape_fraction.py]
+    provenance: &run
+      role: primary
+      location: methods/spherical_shell_transfer/escape_fraction.py, check()
+      inspection: inspected
+      note: Ran the pinned driver and checked both sets of numerical outputs against the printed reference values.
+    artifacts: &artifacts
+      - source: methods/spherical_shell_transfer/escape_fraction.py
+        sha256: 8b341c1558576926b9fa817be70b547acfcb5b51bf4584b611ccf3156e26d6de
+    reviews: &review
+      - {actor: ai, human_verification: none, scope: Five depths, method: Compared the CPU outputs to the analytic integral}
+  - id: fine_run
+    kind: numerical_test
+    result: passed
+    subject: shell
+    context: fine
+    scope: The refined quadrature in the same run
+    summary: Maximum errors were 4.31e-14 for the surface and 4.39e-14 for volume balance. At unit depth the escaped fraction was 0.527252193641.
+    sources: *sources
+    provenance: *run
+    artifacts: *artifacts
+    reviews: *review
+assessments:
+  - id: four_nodes
+    kind: evidence_support
+    origin: reviewed
+    claim: accuracy
+    claim_revision: '1'
+    subject: shell
+    context: coarse
+    method: &integral
+      id: analytic_integral
+      revision: '1'
+      description: Compare both estimates to the projected chord integral including its transparent limit.
+    evidence: [coarse_run]
+    status: contradicted
+    reasons: [The depth 10 error exceeds the tolerance despite energy balance.]
+  - id: sixty_four_nodes
+    kind: evidence_support
+    origin: reviewed
+    claim: accuracy
+    claim_revision: '1'
+    subject: shell
+    context: fine
+    method: *integral
+    evidence: [fine_run]
+    status: supported
+    reasons: [Both maximum errors are below the tolerance on this grid.]
+follow_ups:
+  - id: quadrature
+    target_kind: assessment
+    target: four_nodes
+    action: Test intermediate orders and optical depths before choosing a cheaper grid for a new study.
+    completion: Report errors against an independent integral over the intended depth range.

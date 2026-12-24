@@ -94,3 +94,45 @@ The original import of the private `exojax.rt.direct_sfm` helper fails
 on ExoJAX 2.6.0. This version evaluates both averages from one small-depth
 series and guards the square-root argument at tangency. It requires no
 patch to ExoJAX. Synthetic numerical checks establish no atmospheric fit.
+
+## Reuse in a uniform sphere
+
+What fraction of the light emitted **throughout** a sphere escapes into
+vacuum? The [example](escape_fraction.py) reuses the original solver with
+unit radius, unit emissivity, no opaque core and two dark boundaries.
+Write $t$ for radial optical depth and $\mu$ for the cosine at the surface.
+A ray travels $2\mu$ and covers projected area $2\pi\mu\,d\mu$. Integrating
+the emergent intensity over this area and dividing by the volume gives
+
+$$
+f(t)=\frac{3}{2t}\int_0^1 \mu (1-e^{-2t\mu})\,d\mu
+=\frac{3[2t^2-1+(1+2t)e^{-2t}]}{8t^3}.
+$$
+
+Use $f(0)=1$. The closed form loses precision for very small positive $t$.
+A second estimate subtracts the volume-averaged absorbed fraction
+$t\langle J\rangle$ from one. Both estimates share the same quadrature.
+
+Run `JAX_PLATFORMS=cpu python escape_fraction.py` here. At $t=1$,
+about 52.73% escapes. At $t=10$, four quadrature points give nearly
+identical estimates that miss the analytic answer by $9.88\times10^{-5}$.
+With 64 points both errors stay below $10^{-11}$ across the five tested
+depths. This check motivates testing quadrature accuracy independently of
+energy conservation.
+
+The [reuse record](uses/uniform_sphere.yaml) is optional for execution.
+To inspect both outcomes from the **repository root** using
+[MCEG](https://github.com/HajimeKawahara/mceg/tree/b511d0026f75b4ae94b29b83b36a82f34e9a6ba2),
+run
+
+```sh
+record=methods/spherical_shell_transfer/uses/uniform_sphere.yaml
+mceg explain "$record" --claim accuracy --investigation
+mceg check "$record" --assessment sixty_four_nodes --root .
+mceg check "$record" --assessment four_nodes --root .
+```
+
+The last command exits 1 because the stored four-point result contradicts
+the accuracy claim. Inspect `selected_files` and `artifact_hashes` separately.
+These checks compare saved identities. Rerun the example to test a new
+environment.

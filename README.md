@@ -9,6 +9,10 @@ into another library and the underlying language model never changes.
 The same calculation gives the light that reaches an observer and the
 radiation that the gas encounters on the way.
 
+**First reuse** · [A uniformly emitting sphere](methods/spherical_shell_transfer/README.md#reuse-in-a-uniform-sphere).
+Two calculations agreed to machine precision while both missed the target
+accuracy. Comparing them with an analytic integral revealed the error.
+
 ## Find a method
 
 ```sh
@@ -17,6 +21,7 @@ cd ExoDepot
 python depot.py
 python depot.py spherical "mean intensity"
 python depot.py --json Hα
+python depot.py --json "escape fraction"
 python depot.py --candidates
 git grep -in -e 'optical depth' -- methods
 ```
@@ -74,6 +79,11 @@ can preserve attempts in the originating study. A
 can connect a numerical claim to a revision, inputs, evidence and limits.
 Link an existing public record or keep a small native record with the
 entry. Neither search nor the numerical code needs MCEG.
+
+The [first reuse record](methods/spherical_shell_transfer/uses/uniform_sphere.yaml)
+preserves the failed and successful checks separately. Its text is searchable
+without an MCEG installation. The [proposal](methods/spherical_shell_transfer/UPSTREAM.md)
+identifies what would still need testing before wider use.
 
 ## Sharing with ExoFamily
 
