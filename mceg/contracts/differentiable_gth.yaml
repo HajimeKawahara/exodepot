@@ -1,0 +1,78 @@
+schema_version: '0.6'
+model:
+  id: exodepot.differentiable_gth
+  name: Differentiable GTH populations
+  description: Stationary level populations in a closed rate network.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/differentiable_gth/gth.py:populations
+assumptions:
+  - statement: Irreducible rates with zero diagonal and positive total density.
+    evidence: [test]
+limitations:
+  - statement: No continuum sources or sinks.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
+contexts:
+  - id: cpu
+    scope: &scope Stiff three-state network in three index orders
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      jax: "0.12.2"
+      jaxlib: "0.12.2"
+      backend: cpu
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/differentiable_gth/test_gth.py"
+claims:
+  - id: tree
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Populations and directional and adjoint derivatives agree with spanning trees to relative tolerances 2e-14 and 2e-13 respectively.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 6 passed. All permutations tested passed, including rates from 1e-20 to 1e9.
+    sources: [&driver methods/differentiable_gth/test_gth.py]
+    artifacts:
+      - source: *driver
+        sha256: 444340727cef9a50e7788c3f59f9f9766fe6b86389caa708c93a51946525988b
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare positive elimination with a direct polynomial in the rates.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: tree
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

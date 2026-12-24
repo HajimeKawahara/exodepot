@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.stark_profiles
+  name: Tabulated Stark profiles
+  description: Interpolate line shapes and add a Gaussian width.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/stark_profiles/stark.py:stark_profile
+assumptions:
+  - statement: Positive even tables already contain thermal broadening.
+    evidence: [test]
+limitations:
+  - statement: Finite-window normalization can hide omitted wings.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/stark_profiles/stark.py: 797cb8a2020d560aa084c336b55cf3e4c17d66fab73273924abe878c0e0eb78d
+contexts:
+  - id: cpu
+    scope: &scope Synthetic Gaussian and wing profiles on 401 velocities
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      rerun: "python -m pytest -q methods/stark_profiles/test_stark.py"
+claims:
+  - id: width
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: A thermal width of 1 with extra width 0.75 yields the normalized Gaussian of width 1.25 at atol 1e-14 and rtol 1e-7.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 5 passed. The Gaussian limit passes and the wing example retains unit discrete area.
+    sources: [&driver methods/stark_profiles/test_stark.py]
+    artifacts:
+      - source: *driver
+        sha256: 604e002c4fa76bf893ed519510bb730bc2b0bffaca20653d400cf64ca516a0f3
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare the convolution with addition of Gaussian variances.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: width
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

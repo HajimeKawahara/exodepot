@@ -1,0 +1,81 @@
+schema_version: '0.6'
+model:
+  id: exodepot.nlte_shells
+  name: Coupled shell NLTE
+  description: Solve radiation and level populations together.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/nlte_shells/nlte.py:solve_nlte
+      - methods/nlte_shells/nlte.py:two_level_rates
+assumptions:
+  - statement: Two closed levels per shell, one frequency and fixed collisions.
+    evidence: [test]
+limitations:
+  - statement: A dense Jacobian and an isolated root are required for the implicit derivatives.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/nlte_shells/nlte.py: 521b10e6fe53a42f7f00dc2f51198eeecf792e962f916ae43f481834458be1dc
+      methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
+      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+contexts:
+  - id: cpu
+    scope: &scope Two shells with equal or unequal boundary illumination
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      jax: "0.12.2"
+      jaxlib: "0.12.2"
+      backend: cpu
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/nlte_shells/test_nlte.py"
+claims:
+  - id: feedback
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Upward and downward transition rates times their populations agree at rtol 2e-10 and the upper level response to illumination matches centered differences at atol 1e-8 and rtol 1e-7.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 2 passed. The driven shells differ and pass both the rate and derivative tests.
+    sources: [&driver methods/nlte_shells/test_nlte.py]
+    artifacts:
+      - source: *driver
+        sha256: 88848e9def28078ee09681f11bdc8cdfe7931e656ad75ef044290fb399261840
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Rebuild radiation from the solution and perturb the left boundary by 1e-4.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: feedback
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

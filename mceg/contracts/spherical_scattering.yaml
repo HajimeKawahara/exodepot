@@ -1,0 +1,79 @@
+schema_version: '0.6'
+model:
+  id: exodepot.spherical_scattering
+  name: Spherical scattering and heating
+  description: Compute the shell radiation field and transfer of energy to gas.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/spherical_scattering/scattering.py:scatter
+assumptions:
+  - statement: Static isotropic coherent scattering with a prescribed thermal source.
+    evidence: [test]
+limitations:
+  - statement: Frequency redistribution and anisotropy are outside the model.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/spherical_scattering/scattering.py: ae47549a906065b1f4da9694d4b78b2a8530cba2c84e90389ea89d3b7c810133
+      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+contexts:
+  - id: cpu
+    scope: &scope Two shells and two frequencies with and without scattering
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      jax: "0.12.2"
+      jaxlib: "0.12.2"
+      backend: cpu
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/spherical_scattering/test_scattering.py"
+claims:
+  - id: energy
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Integrated heating matches net inward power at atol 1e-11 and rtol 1e-7, and conservative scattering has zero net flux loss to 1e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 3 passed. Both budgets agree and the conservative bin retains its energy.
+    sources: [&driver methods/spherical_scattering/test_scattering.py]
+    artifacts:
+      - source: *driver
+        sha256: 443a81208c6d59ed5b1a91ca6d8f374c8241350e7f445e6d31749c23241dcfca
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare the boundary budget with the absorption term integrated over sampled volumes.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: energy
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

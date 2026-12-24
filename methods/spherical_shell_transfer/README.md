@@ -77,6 +77,10 @@ Two additional checks run with ExoJAX installed. They compare both chord
 matrices and radial intensities in both directions. The tests set precision
 locally. For thin shells consider enabling JAX x64 in the calling program.
 
+The [method MCEG record](../../mceg/contracts/spherical_shell_transfer.yaml)
+checks the two-way energy budget. The [uniform sphere](#reuse-in-a-uniform-sphere)
+has a separate record for the accuracy of its angular quadrature.
+
 This is a straight-ray, static formal solution with prescribed coefficients.
 It supplies no scattering closure, velocity field or level populations.
 Small signed depths are possible. Large gain can overflow. Derivatives at

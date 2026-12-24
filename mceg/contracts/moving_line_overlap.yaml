@@ -1,0 +1,79 @@
+schema_version: '0.6'
+model:
+  id: exodepot.moving_line_overlap
+  name: Moving and overlapping lines
+  description: Transport Gaussian lines on one velocity grid.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/moving_line_overlap/overlap.py:moving_transfer
+assumptions:
+  - statement: Signed segment velocities with opposite projections on the return path.
+    evidence: [test]
+limitations:
+  - statement: A finite grid can truncate a shifted line.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/moving_line_overlap/overlap.py: e474e30dd3013edf815348d092f9a36721453c58c86e407abf490d4ea0c44c7b
+      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+contexts:
+  - id: cpu
+    scope: &scope One shell with two identical lines or two lines shifted by two velocity units
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      jax: "0.12.2"
+      jaxlib: "0.12.2"
+      backend: cpu
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/moving_line_overlap/test_overlap.py"
+claims:
+  - id: overlap
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Static mean and outgoing intensity match a combined line at rtol 2e-13. Moving spectral work matches boundary loss at rtol 1e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 3 passed. Both tests pass and a separate narrow window exposes missing profile area.
+    sources: [&driver methods/moving_line_overlap/test_overlap.py]
+    artifacts:
+      - source: *driver
+        sha256: febe011844f8ad63a3096f80a84c65da4b556895bbeb02697fb333691e91243e
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare against the static sweep and integrate the line and continuum terms.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: overlap
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

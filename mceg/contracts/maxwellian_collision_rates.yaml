@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.maxwellian_collision_rates
+  name: Maxwellian collision rates
+  description: Thermally average tabulated cross sections over a finite band.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/maxwellian_collision_rates/maxwell.py:rate_coefficient
+assumptions:
+  - statement: Piecewise linear energy times cross section, fixed reduced mass.
+    evidence: [test]
+limitations:
+  - statement: The unmeasured tails contribute zero by construction.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/maxwellian_collision_rates/maxwell.py: 4c81fc862c4c83cb654f531caa89f8aa102eec50559d8961b3fa82c9469bd6e3
+contexts:
+  - id: cpu
+    scope: &scope Constant cross section from 0.2 to 10 eV at 1000, 5000 and 100000 K
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      rerun: "python -m pytest -q methods/maxwellian_collision_rates/test_maxwell.py"
+claims:
+  - id: band
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Rate coefficients agree with the finite-band analytic integral at rtol 2e-13.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 5 passed. All three temperatures meet the tolerance.
+    sources: [&driver methods/maxwellian_collision_rates/test_maxwell.py]
+    artifacts:
+      - source: *driver
+        sha256: ab29ed034eb36787b31b6f6eb08c3fda54a01ea9db4a4caf1b03347f4a1f3170
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Evaluate the endpoint difference of (1+x) exp(-x) with x=E/kT.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: band
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

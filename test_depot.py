@@ -8,6 +8,24 @@ from depot import search
 
 
 class SearchTest(unittest.TestCase):
+    def test_method_contract_is_searchable_and_optional(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            entry = root / "methods" / "atom"
+            (entry / "uses").mkdir(parents=True)
+            (entry / "README.md").write_text("# Atom")
+            (entry / "uses" / "old.yaml").write_text("study: cooling")
+            (hit,) = search(root, [], missing_mceg=True)
+            self.assertIsNone(hit["mceg"])
+            path = "mceg/contracts/atom.yaml"
+            contract = root / path
+            contract.parent.mkdir(parents=True)
+            contract.write_text("claim: thermal balance")
+            (hit,) = search(root, ["cooling", "thermal"])
+            self.assertEqual(hit["mceg"], path)
+            self.assertEqual(hit["matches"], [path, "uses/old.yaml"])
+            self.assertFalse(list(search(root, [], missing_mceg=True)))
+
     def test_independent_entries_and_later_reuse(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

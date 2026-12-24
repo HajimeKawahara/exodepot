@@ -1,0 +1,79 @@
+schema_version: '0.6'
+model:
+  id: exodepot.spherical_shell_transfer
+  name: Radiation inside spherical shells
+  description: Sweep straight rays in both directions and integrate shell means.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/spherical_shell_transfer/spherical.py:spherical_shell_paths
+      - methods/spherical_shell_transfer/spherical.py:spherical_shell_transfer
+assumptions:
+  - statement: Constant coefficients per shell and projected area weights.
+    evidence: [test]
+limitations:
+  - statement: Geometric derivatives require fixed intersections. Ray coverage limits accuracy.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+contexts:
+  - id: cpu
+    scope: &scope Two-way spectral balance and transparent-segment limits
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      jax: "0.12.2"
+      jaxlib: "0.12.2"
+      backend: cpu
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/spherical_shell_transfer/test_spherical.py -k 'not exojax'"
+claims:
+  - id: budget
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Boundary loss matches integrated absorption less emission at rtol and atol 1e-12 in the spectral fixture.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 7 passed, 2 deselected. Energy balance passes. Angular quadrature accuracy requires an independent check.
+    sources: [&driver methods/spherical_shell_transfer/test_spherical.py]
+    artifacts:
+      - source: *driver
+        sha256: dfb92746210917e430a06e34a079cd94976e457ca1959df366f2b2b0fef94e4b
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare boundary intensities with integrated internal means on the same sampled volumes.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: budget
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

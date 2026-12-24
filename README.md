@@ -15,6 +15,18 @@ radiation that the gas encounters on the way.
 Two calculations agreed to machine precision while both missed the target
 accuracy. Comparing them with an analytic integral revealed the error.
 
+## Starting points for NLTE and radiative transfer
+
+- [Coupled NLTE](methods/nlte_shells) uses [GTH populations](methods/differentiable_gth)
+  and [shell sweeps](methods/spherical_shell_transfer). For a prescribed
+  radiation field, see [hydrogen charge balance](methods/ionization_equilibrium)
+  and [H⁻ kinetics](methods/hminus_kinetics).
+- [Scattering and heating](methods/spherical_scattering) and
+  [moving, overlapping lines](methods/moving_line_overlap) reuse the shell geometry.
+- [Maxwellian collision rates](methods/maxwellian_collision_rates),
+  [paired rate sensitivities](methods/detailed_balance_sensitivity) and
+  [Stark profiles](methods/stark_profiles) work with caller-supplied inputs.
+
 ## Find a method
 
 ```sh
@@ -25,14 +37,16 @@ python depot.py spherical "mean intensity"
 python depot.py --json Hα
 python depot.py --json "escape fraction"
 python depot.py --candidates
+python depot.py --missing-mceg
 git grep -in -e 'optical depth' -- methods
 ```
 
 The search uses only the Python standard library. All terms must match,
-ignoring case, anywhere across the directory name, README, optional
-`UPSTREAM.md` and text records in `uses/` (`.md`, `.yaml`, `.yml` or `.json`).
-Matches can span files. Discovery never imports the methods. An entry can
-remain discoverable long after its dependencies stop working.
+ignoring case, across the directory name, README, method MCEG record,
+optional `UPSTREAM.md` and text records in `uses/` (`.md`, `.yaml`, `.yml` or `.json`).
+The listing shows the record path. A text search shows matching files.
+JSON includes both, with `mceg` set to `null` when absent.
+Discovery reads text without importing code or assessing evidence.
 
 ## Register a method
 
@@ -55,11 +69,12 @@ END
 python depot.py centroid velocity
 ```
 
-That README makes the entry discoverable immediately. Add the actual
-origin, dependencies and measured limits. Check the files and publication
-rights, run the example, then commit the intended paths directly to `main`.
-See [AGENTS.md](AGENTS.md) for the working agreements. No central list,
-common runtime or human approval step is required for routine additions.
+That README makes the entry discoverable immediately. Add the origin,
+dependencies and measured limits. Check publication rights and run the
+example. Commit the tested source, then use its revision for a small
+[MCEG record](mceg/README.md) at `mceg/contracts/line_centroid.yaml`.
+Push both commits directly to `main`. See [AGENTS.md](AGENTS.md).
+Routine additions need no central list, common runtime or human review.
 
 ## Reuse and improve
 
@@ -74,13 +89,10 @@ instance, a synthetic translation can verify a centroid shift while the
 effect of blends remains open. Preserve useful failures too. Use
 `git log -- methods/line_centroid` to trace the changes.
 
-Use [MCEG](https://github.com/HajimeKawahara/mceg) where it adds value.
-Its [trial store](https://github.com/HajimeKawahara/mceg/blob/b511d0026f75b4ae94b29b83b36a82f34e9a6ba2/docs/en/trials.md)
-can preserve attempts in the originating study. A
-[scoped assessment](https://github.com/HajimeKawahara/mceg/blob/b511d0026f75b4ae94b29b83b36a82f34e9a6ba2/docs/en/checks.md)
-can connect a numerical claim to a revision, inputs, evidence and limits.
-Link an existing public record or keep a small native record with the
-entry. Neither search nor the numerical code needs MCEG.
+By default each method carries a compact [MCEG record](mceg/README.md)
+for a specific claim. Keep runs, logs and large inputs in the originating
+study. Search and numerical work remain independent of MCEG.
+Older entries without a record remain searchable.
 
 The [first reuse record](methods/spherical_shell_transfer/uses/uniform_sphere.yaml)
 preserves the failed and successful checks separately. Its text is searchable

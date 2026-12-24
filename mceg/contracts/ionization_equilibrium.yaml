@@ -1,0 +1,79 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ionization_equilibrium
+  name: Hydrogen ionization equilibrium
+  description: Solve charge balance with prescribed radiation.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/ionization_equilibrium/ionization.py:solve_statistical_equilibrium
+      - methods/ionization_equilibrium/ionization.py:relaxation_time_s
+assumptions:
+  - statement: Pure hydrogen with photoionization and electron density equal to proton density.
+    evidence: [test]
+limitations:
+  - statement: The log ionized fraction must lie in [-80, 0].
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ionization_equilibrium/ionization.py: dd62621e9c1b946f80518695beecb487738ace9aa2847cf9a9baa5b881f59179
+contexts:
+  - id: cpu
+    scope: &scope One level and three synthetic bound levels
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      jax: "0.12.2"
+      jaxlib: "0.12.2"
+      backend: cpu
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/ionization_equilibrium/test_ionization.py"
+claims:
+  - id: balance
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Ionized fractions match the quadratic and cubic roots at rtol 2e-14 and the Saha-Boltzmann fixture at rtol 2e-10.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 28 passed. The thermal checks cover nine temperature and density pairs.
+    sources: [&driver methods/ionization_equilibrium/test_ionization.py]
+    artifacts:
+      - source: *driver
+        sha256: 78e1d38d066b7b737c85865d3eae44ced26318252679389e6d05098612c5def5
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Solve independent polynomials and compare with thermal detailed balance.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: balance
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

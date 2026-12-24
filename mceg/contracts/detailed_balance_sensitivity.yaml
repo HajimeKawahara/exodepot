@@ -1,0 +1,79 @@
+schema_version: '0.6'
+model:
+  id: exodepot.detailed_balance_sensitivity
+  name: Detailed balance sensitivity
+  description: Perturb reversible rate pairs together.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/detailed_balance_sensitivity/paired.py:paired_rates
+      - methods/detailed_balance_sensitivity/paired.py:response
+assumptions:
+  - statement: Both directions share a log scale. Radiative decay stays fixed.
+    evidence: [test]
+limitations:
+  - statement: Only ratios present in the supplied rates are preserved.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/detailed_balance_sensitivity/paired.py: 71656566c4b8c6d46575a8d113dcd8b4e7ef26d3c5a6e398af087aff6096ed99
+contexts:
+  - id: cpu
+    scope: &scope Three levels in balance and a driven two-level example
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      jax: "0.12.2"
+      jaxlib: "0.12.2"
+      backend: cpu
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/detailed_balance_sensitivity/test_paired.py"
+claims:
+  - id: response
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Thermal flux remains symmetric and the driven upper fraction has derivative 0.06 at rtol 1e-13.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 3 passed. The driven derivative also matches centered differences at rtol 1e-9.
+    sources: [&driver methods/detailed_balance_sensitivity/test_paired.py]
+    artifacts:
+      - source: *driver
+        sha256: 28ae7df733b931cdb093749043eddd96d498c21b5e32310c08b033ed85d9e3a1
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check paired fluxes and differentiate the explicit population fraction.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: response
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

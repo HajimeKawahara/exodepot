@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.hminus_kinetics
+  name: H-minus kinetics
+  description: Calculate steady H- density and radiative exchange.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    entry_points:
+      - methods/hminus_kinetics/hminus.py:hminus_balance
+assumptions:
+  - statement: A prescribed thermal bath and bare photodetachment cross sections.
+    evidence: [test]
+limitations:
+  - statement: No feedback on the temperature or electron reservoir.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only. Application to real spectra remains open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/hminus_kinetics/hminus.py: cb73861f4eec8ed248e5631bfbd86411a21a2ac71871ae46270e04ef3322bd0a
+contexts:
+  - id: cpu
+    scope: &scope Three synthetic frequency bins in a 4500 K cavity
+    settings:
+      python: "3.12.2"
+      numpy: "2.5.5"
+      pytest: "9.2.0"
+      rerun: "python -m pytest -q methods/hminus_kinetics/test_hminus.py"
+claims:
+  - id: kirchhoff
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The departure coefficient is unity and emissivity divided by extinction agrees with Planck intensity at rtol 2e-15.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 3 passed. Both the source intensity and the radiative rate balance pass.
+    sources: [&driver methods/hminus_kinetics/test_hminus.py]
+    artifacts:
+      - source: *driver
+        sha256: ff881bda22b5b8be2e8000afdc90ea04cff5281f0b0689f67427ce3f72979b5f
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the fixture and assertions and ran the pinned test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare against a Planck occupation and independently sum attachment and detachment.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: kirchhoff
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
