@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.surface_irradiation
+  name: Incident rays from moving surfaces
+  description: Calculate solid angle, projected weight and relative radial velocity at finite distance.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: d8639087662fabbde70a62651c84eed4c570514b
+    entry_points:
+      - methods/surface_irradiation/rays.py:surface_rays
+assumptions:
+  - statement: "External point receiver, convex emitter, straight rays and common Cartesian frame."
+    evidence: [test]
+limitations:
+  - statement: "No blocking by other bodies, aberration, light travel time or intensity model. Refine the surface near the limb."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/surface_irradiation/rays.py: 11ae6403a5ea0d689106dd3b3b5e5953c82ba8b268a2bfdd76870261a597d591
+contexts:
+  - id: cpu
+    scope: &scope "Uniform unit sphere at distances 1.05, 1.5 and 8 with 96 angular nodes and three rigidly moving points"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/surface_irradiation/test_rays.py"
+claims:
+  - id: irradiation
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "Integrated weights agree with analytic solid angle and projected angle within relative tolerance 1e-11. Rigidly comoving elements have recession speed below 1e-14."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "4 tests passed, including front and back incidence, velocity sign and invalid geometry."
+    sources: [&driver methods/surface_irradiation/test_rays.py]
+    artifacts:
+      - source: *driver
+        sha256: f2da94eccdc3c6ade2b711ea8784a46ab660fdfeca257525d665ac5f045fadc4
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Compare the visible cap integral with the solid angle of a cone and the flux of a uniform sphere. Use rigid rotation plus a common translation."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: irradiation
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
