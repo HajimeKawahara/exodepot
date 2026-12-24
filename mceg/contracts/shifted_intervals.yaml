@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.shifted_intervals
+  name: Offset limits for signed detector responses
+  description: Compute upper responses for a bank of spectral intervals and maximize over independent shifts.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 08aa2d0e1fc36e3245561df93e5c614475d77c27
+    entry_points: [methods/shifted_intervals/intervals.py:interval_scores, methods/shifted_intervals/intervals.py:peak_inside]
+assumptions:
+  - statement: Use uniform spacing, linear interpolation and nonnegative mixture coefficients.
+    evidence: [test]
+limitations:
+  - statement: The limit can relax shared template values between integer offsets. There is no allowance for spectral sampling error.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/shifted_intervals/intervals.py: 20553f96bc70890910231a8b89d3c010746faf9ac640897c809d91c1066bfaec
+contexts:
+  - id: cpu
+    scope: &scope Synthetic templates with common spacing, signed weights and closed offset intervals
+    settings:
+      python: "3.12.2"
+      scipy: "1.17.1"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/shifted_intervals/test_intervals.py
+claims:
+  - id: offsets
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: FFT scores agree with direct correlation for exact rows and the maximum covers uncertain mixtures at fractional shifts.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed covering valid offsets, 60 mixtures, endpoint cases and invalid inputs.
+    sources: [&driver methods/shifted_intervals/test_intervals.py]
+    artifacts:
+      - source: *driver
+        sha256: cd5b50ea593a207f16a09faa6a10fb91a81c9ae854247c1d74f3354e15e277b3
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check direct correlations to 4e-14 and maxima against independent knot and endpoint interpolation to 5e-14 with 101 sampled responses per mixture.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: offsets
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
