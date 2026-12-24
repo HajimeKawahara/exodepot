@@ -1,0 +1,77 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ordered_budget
+  name: Joint peak and integrated strength constraint on a velocity order
+  description: Bound a signed statistic and return a maximizing profile with its dual price.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 6da88ad6a58a5eaa58248d154fb248c884864612
+    entry_points:
+      - methods/ordered_budget/budget.py:budget_profile
+assumptions:
+  - statement: "Finite signed weights on a symmetric odd velocity grid, integer radius, unit peak and a nonnegative constraint on the sum per row."
+    evidence: [test]
+limitations:
+  - statement: "Numerical accuracy near ties and the mapping to physical line formation require separate evaluation. The bound uses the sampled order."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ordered_budget/budget.py: 54326fa42c0bdf7825d6479cb5567820a53a216ec63f63ef4b55f98993f7508d
+      methods/ordered_profiles/order.py: e6ce9e1459e22e4f0ec80e4ecf95ed49414b0a90b29b511dede498cb29745c3c
+contexts:
+  - id: cpu
+    scope: &scope "Synthetic vectors of 1, 3, 9 and 19 samples and five budget choices per center radius"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: "python -m pytest -q methods/ordered_budget/test_budget.py"
+claims:
+  - id: support
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "For 330 examples the constrained objective and the returned profile value match linear programming within 1e-11 absolute error."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed, including price consistency, opposite wings, leading dimensions, ties and invalid inputs."
+    sources: [&driver methods/ordered_budget/test_budget.py]
+    artifacts:
+      - source: *driver
+        sha256: 630ccb52b0102415baee3401b1f736e397b3569bda00ab184cf4b955868d7335
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Build dense ordering and sum inequalities. Compare the value to scipy.optimize.linprog and check the price with the unbudgeted oracle."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: support
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
