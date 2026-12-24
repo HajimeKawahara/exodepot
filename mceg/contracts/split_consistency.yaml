@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.split_consistency
+  name: Consistency of shared parameters in two independent linear fits
+  description: Whiten combined information and resolve discrepancies with a specified minimum overlap.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: c22919a89ac3de6337a509345c2a16451122c3ee
+    entry_points: [methods/split_consistency/agreement.py:disagreement]
+assumptions:
+  - statement: Use independent whitened Gaussian samples with identical response coordinates and separate nuisance fits.
+    evidence: [test]
+limitations:
+  - statement: The projection assumes no signal in discarded combined modes and no shared prior.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/split_consistency/agreement.py: 4974fd21ac54bdb82f8cfc3a7776f231d91640dfa0e0957b29195509d7d2396f
+contexts:
+  - id: cpu
+    scope: &scope Synthetic full and deficient normal equations in two independent samples
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/split_consistency/test_agreement.py
+claims:
+  - id: method
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The statistic matches the loss from requiring common coefficients in tested directions.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four synthetic tests passed with shared, missing and poorly measured directions.
+    sources: [&driver methods/split_consistency/test_agreement.py]
+    artifacts:
+      - source: *driver
+        sha256: 693a300fdc37fed60f557d98d6e5bd27dc6d412e472d29de779439ad59f6761b
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check full least squares, subspace agreement, unit variance and invalid inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: method
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
