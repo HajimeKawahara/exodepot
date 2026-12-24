@@ -1,0 +1,82 @@
+schema_version: '0.6'
+model:
+  id: exodepot.shared_evidence
+  name: Separate evidence estimates from shared forward calls
+  description: Recover posterior weights and integrals from a shifted likelihood mixture, optionally balancing independent nautilus runs.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
+    entry_points:
+      - methods/shared_evidence/integrals.py:split
+      - methods/shared_evidence/nautilus_runs.py:integrate
+      - methods/shared_evidence/nautilus_runs.py:pool
+assumptions:
+  - statement: "The terms share a normalized prior. Pooled runs have disjoint post-exploration draws and use the same deterministic unit cube transform."
+    evidence: [test]
+limitations:
+  - statement: "Estimated shell volumes and finite sampling give no general error bound. Check agreement, effective sample sizes and peak weights per integral."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/shared_evidence/integrals.py: ecf6b52f196c9a8f70cb280546b8df2a50ee8c8d2a98b6dcb949d79204286a27
+      methods/shared_evidence/nautilus_runs.py: fcd4e9297d8fcf38cddd3f0e3323b9b21ab12b1780b46b31f87595f2f2a1edb6
+contexts:
+  - id: cpu
+    scope: &scope "Three-point discrete prior and three two-dimensional Gaussian integrals offset by 0, 600 and 1200 nats, with 150 live points and seeds 42 and 43"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      nautilus-sampler: "1.0.6"
+      h5py: "3.13.0"
+      scikit-learn: "1.6.1"
+      pytest: "8.3.3"
+      rerun: "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q methods/shared_evidence/test_integrals.py"
+claims:
+  - id: separate_integrals
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "Both shifts in the discrete check recover log integrals within 1e-12. The resumed, independent and pooled Gaussian estimates each agree with analytic log integrals within 0.14 nat."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Three tests passed including the sampler. Maximum absolute log errors were below 0.031 nat for the resumed run, 0.072 for the other run and 0.034 for the pool."
+    sources: [&driver methods/shared_evidence/test_integrals.py]
+    artifacts:
+      - source: *driver
+        sha256: d4938a511a5f58402e546cf5863ce93143600194fd475010a7156a462b25e855
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Enumerate the discrete prior and integrate the Gaussian factors with normal CDF differences. Check marks, normalized weights, a changed restart target and overlapping runs."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: separate_integrals
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

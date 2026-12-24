@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.conditional_spectra
+  name: Native spectra conditional on binned depths
+  description: Factor a Gaussian likelihood into measured bin means and independent residual contrasts.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
+    entry_points:
+      - methods/conditional_spectra/conditional.py:Conditional
+assumptions:
+  - statement: "The means are exact linear compressions of native pixels with fixed positive definite Gaussian covariance."
+    evidence: [test]
+limitations:
+  - statement: "A partial mask can discard information. Near a rank cutoff the effective subspace can change."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/conditional_spectra/conditional.py: 03f3120f7adb36d19d1bd6ebf9fd8444d1d0ded6585881325479b4319f72829c
+contexts:
+  - id: cpu
+    scope: &scope "Four correlated pixels with overlapping or redundant bins, identity compression, partial selection and a five-pixel detector gap"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/conditional_spectra/test_conditional.py"
+claims:
+  - id: partition
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "On full support the two fixed-model log ratios sum to the native ratio to absolute tolerance 1e-12. Identity compression leaves zero additional modes."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Five tests passed. The overlapping bins leave two independent modes, and the partial mean and covariance agree with direct conditioning."
+    sources: [&driver methods/conditional_spectra/test_conditional.py]
+    artifacts:
+      - source: *driver
+        sha256: 13e692d7a3cc2072db4e7361faa6aa8539b2264e55f78ccf4d83829a91e24e0a
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Compare to quadratic forms from native and binned covariance solves. Check orthogonality, whitened noise, a masked gap, a control spectrum and inconsistent means."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: partition
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

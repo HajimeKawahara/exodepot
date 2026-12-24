@@ -1,0 +1,77 @@
+schema_version: '0.6'
+model:
+  id: exodepot.contrast_update
+  name: Posterior updates from correlated spectral contrasts
+  description: Reweight draws from a binned fit with selected contrast predictions or conditionally remove measurements.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
+    entry_points:
+      - methods/contrast_update/contrasts.py:directions
+      - methods/contrast_update/contrasts.py:update
+assumptions:
+  - statement: "Fixed contrast directions are independent of the bin means under the Gaussian noise model and predictions follow the same draw order."
+    evidence: [test]
+limitations:
+  - statement: "The update requires posterior overlap. A nearly dependent contrast set must be reduced before use."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/contrast_update/contrasts.py: 0e1953fac8ef54fa3be8f4747a6728ccc44b3059a8a83932caf3bf8c57219c64
+contexts:
+  - id: cpu
+    scope: &scope "Three independent native pixels, one measured mean, three weighted draws and two contrasts with correlation -0.5"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/contrast_update/test_contrasts.py"
+claims:
+  - id: posterior
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "The complete contrast update reproduces normalized native log weights within 1e-13. Removing one correlated coordinate recovers the retained subset update."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Three tests passed. The Gaussian normalizer agrees with SciPy and the poor-overlap example gives effective sample size below 1.01."
+    sources: [&driver methods/contrast_update/test_contrasts.py]
+    artifacts:
+      - source: *driver
+        sha256: a9c9ad81e2b895c5b46a01399d1ed295f283bcdf13b65cb9a6a7cdac9a53768b
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Compare to native squared residuals and a multivariate normal density. Delete one coordinate, reverse the order and exercise nearly duplicate directions."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: posterior
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

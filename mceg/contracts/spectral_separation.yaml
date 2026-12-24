@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.spectral_separation
+  name: Linear separation of uncertain spectral families
+  description: Bound the best signed linear gap using a detector statistic and feasible mixtures after noise whitening and nuisance projection.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
+    entry_points:
+      - methods/spectral_separation/separation.py:separate
+assumptions:
+  - statement: "Finite template families in the same channels and units, fixed additive nuisance space and positive definite noise covariances."
+    evidence: [test]
+limitations:
+  - statement: "The mixture bound applies to linear statistics for the supplied families. The search can stop with a nonzero interval or an unresolved status."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/spectral_separation/separation.py: 1436f20cdf6f20e666d08029064a921545b94edf7952940cca05926464f085a1
+contexts:
+  - id: cpu
+    scope: &scope "Two-channel families with axis-aligned and sloping edges, correlated noise, an unknown constant, and crossing or identical templates"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/spectral_separation/test_separation.py"
+claims:
+  - id: gap
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "The achieved gap and feasible upper bound match 2 and 6/sqrt(5) on the two separated fixtures. The intersecting fixtures return overlap without normalizing a zero vector."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Five tests passed. The projected correlated case has unit noise and gap 2. The alternative covariance doubles the standard deviation in the first fixture."
+    sources: [&driver methods/spectral_separation/test_separation.py]
+    artifacts:
+      - source: *driver
+        sha256: 137c1cfb63110391839a12d9269c66e6c4cfdb411c966c05eac3b68464048d4a
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Check the full-family extrema, mixture feasibility and analytic distances of parallel lines. Test a limited search, nuisance projection and overlap."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: gap
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

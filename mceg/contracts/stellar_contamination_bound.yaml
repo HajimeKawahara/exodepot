@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.stellar_contamination_bound
+  name: Bounds on stellar contamination of signed transit statistics
+  description: Bracket the maximum over independent intervals of stellar disk and transit chord covering fractions.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
+    entry_points:
+      - methods/stellar_contamination_bound/contamination.py:envelope
+assumptions:
+  - statement: "Nonnegative model depths, nonnegative alternative intensity ratios, positive disk denominators and one fraction rectangle per ratio."
+    evidence: [test]
+limitations:
+  - statement: "The interpolation argument assumes one component at a time. The floating-point calculation does not enclose rounding errors."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/stellar_contamination_bound/contamination.py: c3e62946bdd68ecfdb7f948aaa5b4512f92e2aebbb23ca6c40dfa1f8e4134a1f
+contexts:
+  - id: cpu
+    scope: &scope "Two synthetic depth spectra, three alternative stellar ratios, chord endpoints, 40001 disk fractions per ratio and an analytic interior maximum"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/stellar_contamination_bound/test_contamination.py"
+claims:
+  - id: envelope
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "Both dense scan maxima lie between the sampled and curvature-corrected values within 1e-12. Finer disk spacing narrows the bracket on the analytic maximum."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed. The third intensity ratio supplies both dense maxima. Uniform and fixed-fraction cases give the expected upper bounds."
+    sources: [&driver methods/stellar_contamination_bound/test_contamination.py]
+    artifacts:
+      - source: *driver
+        sha256: 4290baba7196069cfa097fc0e28dbff644977d9bb05fb0fe92c7c7d68ca6967f
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Compare with a dense independent disk scan and a rational function peaking at one half. Reject missing intervals, negative depths and a zero denominator."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: envelope
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

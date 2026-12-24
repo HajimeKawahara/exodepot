@@ -1,0 +1,80 @@
+schema_version: '0.6'
+model:
+  id: exodepot.photon_weighted_response
+  name: Photon-weighted transit response
+  description: Cache Gaussian pixel integration with fixed stellar illumination at several radial velocities.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
+    entry_points:
+      - methods/photon_weighted_response/photon_response.py:response
+      - methods/photon_weighted_response/photon_response.py:Response
+assumptions:
+  - statement: "Resolved increasing log wavenumber grid, fixed nonnegative incident photons, nonnegative quadrature and positive Gaussian widths."
+    evidence: [test]
+limitations:
+  - statement: "The reference uses the same ExoJAX kernel. It checks the caching operation at fixed resolution. Tail and quadrature errors need separate checks."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/photon_weighted_response/photon_response.py: c70a2da75fa9583c65197adc603320126a32f122890861601b4591f860cb7eb3
+contexts:
+  - id: cpu
+    scope: &scope "Three synthetic pixels, five quadrature nodes, two velocities and 281 incident samples with flat or structured illumination in CPU float64"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      exojax_revision: "ba07a0c0f1d2ec1ecbdb29c55272c085520af9c6"
+      pytest: "8.3.3"
+      rerun: "JAX_PLATFORMS=cpu JAX_ENABLE_X64=true python -m pytest -q methods/photon_weighted_response/test_photon_response.py"
+claims:
+  - id: flux_ratio
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "The cached JAX and sparse depths agree with separate full-grid count integrations and division to absolute tolerance 2e-13."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four cases passed. The response preserves constants and its transpose agrees with a depth derivative. Truncated support and zero counts raise errors."
+    sources: [&driver methods/photon_weighted_response/test_photon_response.py]
+    artifacts:
+      - source: *driver
+        sha256: 565b38ad1b260c460cb7dfccdcccc8dbe87fe7407b0b42d2de8d9942fdd7d2bb
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Compare full-grid ExoJAX integrations of modulated and unmodulated flux with the cached rows. Check the sign and width using the first two moments."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: flux_ratio
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
