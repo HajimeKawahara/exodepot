@@ -52,3 +52,5 @@ MIT license. Run the independent constrained fits with NumPy, SciPy and pytest.
 ```sh
 python -m pytest -q methods/ordered_absorption/test_absorption.py
 ```
+
+[Scoped MCEG record](../../mceg/contracts/ordered_absorption.yaml)

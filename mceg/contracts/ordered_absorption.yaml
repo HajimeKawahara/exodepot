@@ -1,0 +1,70 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ordered_absorption
+  name: Maximum absorption under a velocity order
+  description: Project signed detector weights and allocate optical depth for several budgets.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: dea1acc1961c9116ba346aa80731db7654fc43a9
+    entry_points: [methods/ordered_absorption/absorption.py:ordered_absorption]
+assumptions:
+  - statement: Pure attenuation, equal depth costs and ordered depths on an odd uniform grid.
+    evidence: [test]
+limitations:
+  - statement: An ordered profile may be physically unrealizable. Roundoff and spectral sampling need separate checks.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic spectra only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ordered_absorption/absorption.py: ab9579ba979bd07eeef42613d43633bcad2b04ce168d98026c695f7ef8eb23f8
+      methods/absorption_budget/allocation.py: 1fc536260b4db6b084b4296d1458951c6eb9db66739c21d1a5ae8f05d111bc74
+      methods/ordered_projection/projection.py: b4295dc8b0a0820a9bcae76be957851a5379f11e4806db26191ec5ce440fcf3d
+      methods/ordered_profiles/order.py: e6ce9e1459e22e4f0ec80e4ecf95ed49414b0a90b29b511dede498cb29745c3c
+contexts:
+  - id: cpu
+    scope: &scope Sixteen signed vectors on five or nine samples with depth budgets 0.05, 1.5 and 4
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/ordered_absorption/test_absorption.py
+claims:
+  - id: bracket
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Within 1e-8 absolute error the one-sweep bounds bracket each direct fit and both 200-sweep bounds match it.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed. The largest absolute discrepancy after 200 sweeps was 3.97e-13 across 48 fits.
+    sources: [&driver methods/ordered_absorption/test_absorption.py]
+    artifacts:
+      - source: *driver
+        sha256: 7fad6928f247b0b622b2cb2cab81354e3e217ce715a86df15f08a89bc230db63
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the tests and measured the errors on CPU.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with SLSQP in absorbed fractions z using every ordered pair and a cost of -sum(log(1-z)).
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: bracket
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
