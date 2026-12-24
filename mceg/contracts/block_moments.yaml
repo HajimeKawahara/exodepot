@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.block_moments
+  name: Squared block sums of fitted residual scores
+  description: Predict the mean and covariance of block energy across several window sizes.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 4561d4970927490a729323cf62cc2244ba61867b
+    entry_points: [methods/block_moments/blocks.py:block_moments]
+assumptions:
+  - statement: Use Gaussian scores with a known zero mean and post-fit covariance.
+    evidence: [test]
+limitations:
+  - statement: The moments do not determine the cause or significance of excess scatter.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/block_moments/blocks.py: 6d24ea3a21c2b7398eec17e7a76d62ff3a952855074c91632f5677819b2d6fe2
+contexts:
+  - id: cpu
+    scope: &scope Finite visits with prescribed Gaussian covariance and short end blocks
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/block_moments/test_blocks.py
+claims:
+  - id: moments
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The energies match direct partitions and the first two joint moments agree with product quadrature.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed including a singular covariance with two visits, independent singletons and malformed inputs.
+    sources: [&driver methods/block_moments/test_blocks.py]
+    artifacts:
+      - source: *driver
+        sha256: 26cb2f6523b48eef2814a6283ee021d0752711d506b63fcc0bb64954fd5be32c
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Enumerate offsets and check all fourth moments with a three-point Gaussian rule.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: moments
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
