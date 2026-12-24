@@ -1,0 +1,77 @@
+schema_version: '0.6'
+model:
+  id: exodepot.line_integral_bounds
+  name: Integrated emission bounds for logarithmic measurements
+  description: Compute continuum leakage and bounds per unit line area with a signed detector statistic.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: ff131713554cbd17cd2a93f2e2c79878396675da
+    entry_points:
+      - methods/line_integral_bounds/integral.py:log_envelope
+      - methods/line_integral_bounds/integral.py:area_support
+assumptions:
+  - statement: "One nonnegative grey continuum per row. Known nonnegative response, uniform grid and positive flux components."
+    evidence: [test]
+limitations:
+  - statement: "Gaussian area refers to the full real line. Pixel sampling, calibration, floating point errors and inference on the signed statistic require independent checks."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/line_integral_bounds/integral.py: 8711fc401d6c1f11349c04fcf9612e146028682fcaad43d23446da6d1ea0e5e2
+contexts:
+  - id: cpu
+    scope: &scope "Synthetic continuous centers, two detector pixels, signed weights and mixed gain and loss"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: "python -m pytest -q methods/line_integral_bounds/test_integral.py"
+claims:
+  - id: bounds
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "The log and area bounds cover the specified examples including 4001 centers at four dispersions."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed, including the single sample response, the rectangular area limit and invalid domains."
+    sources: [&driver methods/line_integral_bounds/test_integral.py]
+    artifacts:
+      - source: *driver
+        sha256: 9d3e966348b9b96c6707bed448e208f5586a0b7b955f0563044bfd3bfc920066
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Evaluate signed log statistics directly over 300 continuum levels. Compare with the envelope and check Gaussian sums to tolerance 1e-12."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: bounds
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
