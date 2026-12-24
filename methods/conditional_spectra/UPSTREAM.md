@@ -7,7 +7,7 @@ could connect its whitened projection to conditional likelihoods.
 The [local check](test_conditional.py) verifies the likelihood partition
 independently using covariance solves.
 The [spectral separation example](uses/separation.md) tests the same
-design within ExoDepot and shows the effect of a missing pixel.
+design within exodepot and shows the effect of a missing pixel.
 
 A mask applied before whitening can remove rows that contributed to the
 observed means. The partial conditional operator must retain that

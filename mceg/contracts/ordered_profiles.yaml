@@ -4,7 +4,7 @@ model:
   name: Support for line profiles with bounded centers
   description: Maximize a signed statistic under a velocity order and return a maximizing binary profile.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: dbac79f99830f1aa54459a3f7eb5e6d3ab84f8cd
     entry_points:
       - methods/ordered_profiles/order.py:ordered_profile

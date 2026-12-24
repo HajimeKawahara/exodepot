@@ -4,7 +4,7 @@ model:
   name: Resolved line exchange in a mixed segment
   description: Separate positive and negative local changes of intensity from one transition, including any internal crossing.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 11eae63b91bb325273cf3bab201bcc3f280512bc
     entry_points:
       - methods/line_exchange/exchange.py:line_changes

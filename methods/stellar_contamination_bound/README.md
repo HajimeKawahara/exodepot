@@ -42,7 +42,7 @@ account for contamination on both sides of a comparison.
 
 Adapted from transmission spectroscopy work in
 [exojax-examples](https://github.com/HajimeKawahara/exojax-examples).
-[MIT license](../../LICENSE). Run from the ExoDepot root.
+[MIT license](../../LICENSE). Run from the exodepot root.
 
 ```sh
 python -m pytest -q methods/stellar_contamination_bound/test_contamination.py

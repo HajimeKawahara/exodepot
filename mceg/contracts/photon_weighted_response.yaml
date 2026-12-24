@@ -4,7 +4,7 @@ model:
   name: Photon-weighted transit response
   description: Cache Gaussian pixel integration with fixed stellar illumination at several radial velocities.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
     entry_points:
       - methods/photon_weighted_response/photon_response.py:response

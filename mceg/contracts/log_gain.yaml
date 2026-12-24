@@ -4,7 +4,7 @@ model:
   name: Signed log gain at a common continuum
   description: Give two linear bounds for a weighted log increment under an unknown continuum shared by a channel group.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 6cac597f17221c687642bd097b0f7fa274a0b45b
     entry_points:
       - methods/log_gain/chords.py:gain_chords

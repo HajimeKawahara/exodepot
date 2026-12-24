@@ -4,7 +4,7 @@ model:
   name: Projection onto a velocity order
   description: Find a feasible bounded line shape and bound its Euclidean distance from the closest one.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 5be52b9c2d38e60f47ab389975c3268300cddcfb
     entry_points:
       - methods/ordered_projection/projection.py:ordered_projection

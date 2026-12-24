@@ -1,7 +1,7 @@
 # Checking Maxwellian weights with shell transfer
 
 The first [Cleanup](../../../README.md#cleanup) compared two exponential
-integrals at ExoDepot revision `052a759fc2df819f53e673ea802dc77a8c4ca8ae`.
+integrals at exodepot revision `052a759fc2df819f53e673ea802dc77a8c4ca8ae`.
 Use a unit path, no emission and unit intensity at both boundaries in
 [shell transfer](../../spherical_shell_transfer/). Its mean intensity β and
 local response γ integrate 1 and 1−u against exp(−du) over 0 ≤ u ≤ 1,

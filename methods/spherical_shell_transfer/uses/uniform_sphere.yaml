@@ -7,7 +7,7 @@ model:
     Both estimates agree with each other even when the quadrature is too coarse.
     Comparing with the analytic integral exposes the missing accuracy.
   implementation: &solver
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 7cd9d9b921bc08eacb8ffc7a4a5247794570a038
     entry_points:
       - methods/spherical_shell_transfer/spherical.py:spherical_shell_paths

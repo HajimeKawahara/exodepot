@@ -4,7 +4,7 @@ model:
   name: Integrated emission bounds for logarithmic measurements
   description: Compute continuum leakage and bounds per unit line area with a signed detector statistic.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: ff131713554cbd17cd2a93f2e2c79878396675da
     entry_points:
       - methods/line_integral_bounds/integral.py:log_envelope

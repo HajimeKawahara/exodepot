@@ -4,7 +4,7 @@ model:
   name: Continuous shifts of signed spectra
   description: Maximize the weighted response to a common spectral shift using cubic interpolation.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 57f83514cb1841bb2785061558ace98cbb70cde4
     entry_points:
       - methods/shifted_spectra/shifts.py:shifted_spectra

@@ -4,7 +4,7 @@ model:
   name: Bounds on stellar contamination of signed transit statistics
   description: Bracket the maximum over independent intervals of stellar disk and transit chord covering fractions.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
     entry_points:
       - methods/stellar_contamination_bound/contamination.py:envelope

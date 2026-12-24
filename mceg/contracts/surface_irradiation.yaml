@@ -4,7 +4,7 @@ model:
   name: Incident rays from moving surfaces
   description: Calculate solid angle, projected weight and relative radial velocity at finite distance.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: d8639087662fabbde70a62651c84eed4c570514b
     entry_points:
       - methods/surface_irradiation/rays.py:surface_rays

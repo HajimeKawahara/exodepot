@@ -4,7 +4,7 @@ model:
   name: Radiation inside spherical shells
   description: Sweep straight rays in both directions and integrate shell means.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
     entry_points:
       - methods/spherical_shell_transfer/spherical.py:spherical_shell_paths

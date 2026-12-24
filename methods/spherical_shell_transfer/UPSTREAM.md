@@ -1,6 +1,6 @@
 # Possible ExoJAX contribution
 
-**Keep this method in ExoDepot for now.** If independent users need the
+**Keep this method in exodepot for now.** If independent users need the
 same geometry, the smallest useful contribution to `exojax.rt` may be
 an ordered shell path function that handles an opaque core. It could serve
 both transmission and internal radiation calculations. An ordinary transit
@@ -17,4 +17,4 @@ Before proposing a transfer, test thin and highly nonuniform shells against
 independent distances in a second project. Compare memory use and derivative
 errors away from tangencies. Keep ray weights and physical closures with the
 caller. Any adoption would carry its own code and tests into ExoJAX without a
-runtime dependency on ExoDepot.
+runtime dependency on exodepot.

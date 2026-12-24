@@ -46,7 +46,7 @@ weighted posterior draws see [contrast updates](../contrast_update).
 
 Adapted from transmission spectroscopy work in
 [exojax-examples](https://github.com/HajimeKawahara/exojax-examples).
-[MIT license](../../LICENSE). Run from the ExoDepot root.
+[MIT license](../../LICENSE). Run from the exodepot root.
 
 ```sh
 python -m pytest -q methods/conditional_spectra/test_conditional.py

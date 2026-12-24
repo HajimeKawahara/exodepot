@@ -4,7 +4,7 @@ model:
   name: Signed absorption and layer efficiencies
   description: Bound changes using two moments of the initial layer distribution.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 1b0870d95c03b1bb324ade684d11163d4c5cf844
     entry_points: [methods/absorption_price/price.py:gain]
 assumptions:

@@ -8,7 +8,7 @@ to answer a question a later researcher can check. For example, does the
 ## Inspect and rerun
 
 Use the [tested MCEG revision](https://github.com/HajimeKawahara/mceg/tree/b511d0026f75b4ae94b29b83b36a82f34e9a6ba2)
-in a separate environment. From the ExoDepot root run
+in a separate environment. From the exodepot root run
 
 ```sh
 python depot.py --json NLTE

@@ -4,7 +4,7 @@ model:
   name: Paired absorption line bounds
   description: Maximize signed contrast under a common optical depth ceiling.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: ccbff9636f8f62a72ca8deb89608c573afc567f0
     entry_points:
       - methods/paired_line_bounds/paired.py:paired_support

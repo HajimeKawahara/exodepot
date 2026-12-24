@@ -4,7 +4,7 @@ model:
   name: Tabulated Stark profiles
   description: Interpolate line shapes and add a Gaussian width.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
     entry_points:
       - methods/stark_profiles/stark.py:stark_profile

@@ -50,7 +50,7 @@ The transpose can supply input weights to
 
 Adapted from transmission spectroscopy work in
 [exojax-examples](https://github.com/HajimeKawahara/exojax-examples).
-[MIT license](../../LICENSE). Run from the ExoDepot root.
+[MIT license](../../LICENSE). Run from the exodepot root.
 
 ```sh
 JAX_PLATFORMS=cpu JAX_ENABLE_X64=true python -m pytest -q methods/photon_weighted_response/test_photon_response.py

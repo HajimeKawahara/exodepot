@@ -1,4 +1,4 @@
-# Working in ExoDepot
+# Working in exodepot
 
 Use this public repository to make a scientific method useful in a second
 study. An experiment with a poor fit can still contribute a good algorithm.
@@ -44,7 +44,7 @@ directly to `main`. Keep unrelated work intact.
 - If a reusable part warrants discussion, state the target, evidence, gaps
   and next test in `UPSTREAM.md`. Run `python depot.py --candidates` to find
   such notes. Never automatically open an upstream PR, change an ExoFamily
-  repository or add an ExoFamily dependency on ExoDepot.
+  repository or add an ExoFamily dependency on exodepot.
 
 ## Cleanup
 
@@ -57,7 +57,7 @@ independent references, failures, attribution and revision-specific MCEG evidenc
 
 Leave a short, discoverable account of what you found, changed or kept
 separate and why. A decision to merge nothing is valid. Cleanup stays in
-ExoDepot and normally needs no human intervention. Record upstream ideas
+exodepot and normally needs no human intervention. Record upstream ideas
 here. Later agents can improve the process itself.
 
 ## Publish a small change

@@ -46,7 +46,7 @@ For an upper bound add to r · z the
 times 1 − exp(−B). Increase `sweeps` if the gap is large. Bounds are
 subject to roundoff, especially near ties and at extreme scales.
 
-Derived in the first ExoDepot [Cleanup](../../README.md#cleanup).
+Derived in the first exodepot [Cleanup](../../README.md#cleanup).
 MIT license. Run the independent constrained fits with NumPy, SciPy and pytest.
 
 ```sh

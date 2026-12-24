@@ -4,7 +4,7 @@ model:
   name: Absorption under a quadratic shift budget
   description: Bound changes in a signed absorption measurement from arbitrary shifts of fixed layers.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: db3d664e090ac8f90ec06be6f998deb599b38cf5
     entry_points: [methods/absorption_shift/shift.py:shift_efficiency, methods/absorption_shift/shift.py:absorption_bound]
 assumptions:

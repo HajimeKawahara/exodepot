@@ -4,7 +4,7 @@ model:
   name: Excess and loss under velocity order
   description: Return separate prices for emission beyond a speed limit and local loss under one- or two-sided profile order.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 4a338745b9fb8ede96f0a3a6dca15f810687a0fd
     entry_points:
       - methods/ordered_exchange/prices.py:exchange_bound

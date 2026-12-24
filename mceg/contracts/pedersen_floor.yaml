@@ -4,7 +4,7 @@ model:
   name: Lower bounds for steady meridional flow across a magnetic field
   description: Compute minimum dissipation at fixed neutral speed or fixed ion speed.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: f1c86e2a6c7143439d33a33d9d5d5775f1e35596
     entry_points: [methods/pedersen_floor/floor.py:floor]
 assumptions:

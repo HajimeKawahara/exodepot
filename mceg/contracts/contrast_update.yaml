@@ -4,7 +4,7 @@ model:
   name: Posterior updates from correlated spectral contrasts
   description: Reweight draws from a binned fit with selected contrast predictions or conditionally remove measurements.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
     entry_points:
       - methods/contrast_update/contrasts.py:directions

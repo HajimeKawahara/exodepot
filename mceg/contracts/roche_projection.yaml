@@ -4,7 +4,7 @@ model:
   name: Projected rotating stellar surface
   description: Find surface intersections and local gravity in the rigidly rotating Roche model.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 7b903a779c9a967745af25e772382587c9af9a67
     entry_points:
       - methods/roche_projection/roche.py:project_roche

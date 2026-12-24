@@ -47,7 +47,7 @@ below 1e-12 require a smaller independent set.
 
 Adapted from transmission spectroscopy work in
 [exojax-examples](https://github.com/HajimeKawahara/exojax-examples).
-[MIT license](../../LICENSE). Run from the ExoDepot root.
+[MIT license](../../LICENSE). Run from the exodepot root.
 
 ```sh
 python -m pytest -q methods/contrast_update/test_contrasts.py

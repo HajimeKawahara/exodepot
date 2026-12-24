@@ -4,7 +4,7 @@ model:
   name: Translated profile envelopes
   description: Bound a line discrepancy for a common nonnegative velocity mixture.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: b774528eaba0e318b4ed0befb6b940b48bb18a3a
     entry_points:
       - methods/profile_envelope/envelope.py:profile_envelope

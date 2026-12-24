@@ -64,7 +64,7 @@ Recheck shell semantics after sampler upgrades.
 
 Adapted from transmission spectroscopy work in
 [exojax-examples](https://github.com/HajimeKawahara/exojax-examples).
-[MIT license](../../LICENSE). Run from the ExoDepot root.
+[MIT license](../../LICENSE). Run from the exodepot root.
 
 ```sh
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m pytest -q methods/shared_evidence/test_integrals.py

@@ -54,7 +54,7 @@ For separation after observing exact bin means, see the
 
 Adapted from transmission spectroscopy work in
 [exojax-examples](https://github.com/HajimeKawahara/exojax-examples).
-[MIT license](../../LICENSE). Run from the ExoDepot root.
+[MIT license](../../LICENSE). Run from the exodepot root.
 
 ```sh
 python -m pytest -q methods/spectral_separation/test_separation.py

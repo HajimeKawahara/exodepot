@@ -4,7 +4,7 @@ model:
   name: Moving and overlapping lines
   description: Transport Gaussian lines on one velocity grid.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
     entry_points:
       - methods/moving_line_overlap/overlap.py:moving_transfer

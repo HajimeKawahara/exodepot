@@ -4,7 +4,7 @@ model:
   name: Heating by drift between hydrogen and protons
   description: Compute volumetric frictional heating or the drift speed at a specified cooling rate.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: f348a08e57a6710988a5369a6c09aba4643268cd
     entry_points: [methods/hydrogen_drag/drag.py:drag_heat, methods/hydrogen_drag/drag.py:speed_limit]
 assumptions:

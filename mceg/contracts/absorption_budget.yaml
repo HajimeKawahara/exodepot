@@ -4,7 +4,7 @@ model:
   name: Maximum signal from limited absorption
   description: Return a concave response and supporting price for optical depth or coverage allocations.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: e91f38285f35e935b7b41de331e88ffd75d171be
     entry_points: [methods/absorption_budget/allocation.py:allocation]
 assumptions:

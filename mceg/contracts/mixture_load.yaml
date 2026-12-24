@@ -4,7 +4,7 @@ model:
   name: Minimum resource cost of a positive mixture
   description: Bound the peak or mean cost needed for a signed response under two local budgets.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: e428686f80555b820b17784fbf9076018052250b
     entry_points:
       - methods/mixture_load/load.py:minimum_load

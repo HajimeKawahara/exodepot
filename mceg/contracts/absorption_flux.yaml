@@ -4,7 +4,7 @@ model:
   name: Signed absorption under a linear displacement budget
   description: Bound changes from shifting a mixture of absorbing layers.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 73eac92ab0870ff5346ab8480c96bfbb8085140a
     entry_points: [methods/absorption_flux/flux.py:variation, methods/absorption_flux/flux.py:sensitivity]
 assumptions:

@@ -4,7 +4,7 @@ model:
   name: Transmission and forcing in a damped scalar wave stack
   description: Evaluate the outgoing loads on a source sheet and their dissipative losses.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 9fbc225308aa24d8929c38a131d548e8668f0c67
     entry_points: [methods/wave_load/waves.py:load, methods/wave_load/waves.py:drive]
 assumptions:

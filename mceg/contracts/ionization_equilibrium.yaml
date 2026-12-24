@@ -4,7 +4,7 @@ model:
   name: Hydrogen ionization equilibrium
   description: Solve charge balance with prescribed radiation.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
     entry_points:
       - methods/ionization_equilibrium/ionization.py:solve_statistical_equilibrium

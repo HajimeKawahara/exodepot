@@ -4,7 +4,7 @@ model:
   name: Maximum absorption under a velocity order
   description: Project signed detector weights and allocate optical depth for several budgets.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: dea1acc1961c9116ba346aa80731db7654fc43a9
     entry_points: [methods/ordered_absorption/absorption.py:ordered_absorption]
 assumptions:

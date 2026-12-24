@@ -4,7 +4,7 @@ model:
   name: Common Doppler shift with uncertain line amplitudes
   description: Maximize a summed matched filter gain with bounded independent scales and a shared velocity.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: f99824769cb9af6bcd50f35893743ba06acf660c
     entry_points: [methods/profiled_shift/peak.py:profiled_shift]
 assumptions:

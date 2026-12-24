@@ -1,4 +1,4 @@
-# ExoDepot
+# exodepot
 
 <img width="500" height="300" alt="Unknown" src="https://github.com/user-attachments/assets/e60b07d1-9058-49bf-8a4e-08e7a98f5aa0" />
 
@@ -7,7 +7,7 @@ can find a method, run a small check, repair it for a new problem and leave
 the result for the next agent. That loop works even if a method never moves
 into another library and the underlying language model never changes.
 
-To use ExoDepot in a research project, copy [this short section](examples/AGENTS.md)
+To use exodepot in a research project, copy [this short section](examples/AGENTS.md)
 into the project's `AGENTS.md` and adjust the local checkout path.
 
 **First example** · [Radiation inside spherical shells](methods/spherical_shell_transfer/README.md).
@@ -46,8 +46,8 @@ accuracy. Comparing them with an analytic integral revealed the error.
 ## Find a method
 
 ```sh
-git clone https://github.com/HajimeKawahara/ExoDepot.git
-cd ExoDepot
+git clone https://github.com/HajimeKawahara/exodepot.git
+cd exodepot
 python depot.py
 python depot.py spherical "mean intensity"
 python depot.py --json Hα
@@ -117,7 +117,7 @@ identifies what would still need testing before wider use.
 
 ## Cleanup
 
-Cleanup is an occasional, autonomous look across ExoDepot, independent of
+Cleanup is an occasional, autonomous look across exodepot, independent of
 any one study. It feeds what agents learn back into the collection. A pair
 of methods can expose a duplicate, give each other an independent check or
 suggest a new calculation that neither study needed on its own.
@@ -135,7 +135,7 @@ and compared two ways of finding spectral contrasts.
 ## Sharing with ExoFamily
 
 Methods can use ExoJAX, ExoGibbs, ExoEOS or other libraries. Those
-libraries must stay independent of ExoDepot. Each entry evolves on its
+libraries must stay independent of exodepot. Each entry evolves on its
 own. No ExoFamily fork or coordinated release is needed.
 
 When a useful part could serve several studies, an agent can write

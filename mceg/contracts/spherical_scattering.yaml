@@ -4,7 +4,7 @@ model:
   name: Spherical scattering and heating
   description: Compute the shell radiation field and transfer of energy to gas.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
     entry_points:
       - methods/spherical_scattering/scattering.py:scatter

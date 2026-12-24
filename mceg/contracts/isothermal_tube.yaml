@@ -4,7 +4,7 @@ model:
   name: Isothermal nozzle flow with a signed throat coordinate
   description: Solve for the log Mach number from the steady Bernoulli relation.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: cb7d62def9cb2c7193a6be1e6e49a37d12b6453e
     entry_points: [methods/isothermal_tube/tube.py:log_mach]
 assumptions:

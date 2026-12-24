@@ -4,7 +4,7 @@ model:
   name: Joint peak and integrated strength constraint on a velocity order
   description: Bound a signed statistic and return a maximizing profile with its dual price.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 6da88ad6a58a5eaa58248d154fb248c884864612
     entry_points:
       - methods/ordered_budget/budget.py:budget_profile

@@ -4,7 +4,7 @@ model:
   name: Linear separation of uncertain spectral families
   description: Bound the best signed linear gap using a detector statistic and feasible mixtures after noise whitening and nuisance projection.
   implementation: &impl
-    repository: https://github.com/HajimeKawahara/ExoDepot
+    repository: https://github.com/HajimeKawahara/exodepot
     revision: 9b412f5956d99b6f60b6c97ae5535020acf7aba9
     entry_points:
       - methods/spectral_separation/separation.py:separate
