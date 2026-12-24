@@ -1,0 +1,69 @@
+schema_version: '0.6'
+model:
+  id: exodepot.shifted_source
+  name: Optimal discrete source and shift
+  description: Return maximizing layer sources, background and column depth on every spectral shift.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 9ab574db2a5813989121d5229552ab02c1a27d94
+    entry_points: [methods/shifted_source/layers.py:shifted]
+assumptions:
+  - statement: Use a fixed opacity shape through each column and a discrete grid in depth and shift.
+    evidence: [test]
+limitations:
+  - statement: The calculation uses float64 and excludes changes between grid points.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/shifted_source/layers.py: 50de6110905b77b95f910fe2552f36df8fc2c571c7c77051a6ed7c58a8387162
+contexts:
+  - id: cpu
+    scope: &scope Thirteen integer shifts with each of two synthetic attenuation conventions
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      jax: "0.10.0"
+      exojax_revision: "ba07a0c0f1d2ec1ecbdb29c55272c085520af9c6"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/shifted_source/test_layers.py
+claims:
+  - id: optimum
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The optimized scores match direct radiative transfer and discrete linear programs.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed comparing 26 optimal scores with 182 programs over terminal depths and checking domain limits.
+    sources: [&driver methods/shifted_source/test_layers.py]
+    artifacts:
+      - source: *driver
+        sha256: 3b152a8b78fa519ff7b101455ac2a4ace64ff97d2b2045664c7a7934a1f6b1a9
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check reconstructed values to 1e-12 and agreement with depth constrained programs to 1e-9.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: optimum
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
