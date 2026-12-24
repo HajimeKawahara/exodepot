@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.illuminated_disk
+  name: Projected area of a visible illuminated sphere
+  description: Provide local angles and quadrature weights for reflected specific intensity.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 9c764ad5a20bcd1a4ff3742ff2c60ca7556f3dec
+    entry_points: [methods/illuminated_disk/lune.py:illuminated_disk]
+assumptions:
+  - statement: Use a sphere, a parallel incident beam, a distant observer and a phase angle in radians.
+    evidence: [test]
+limitations:
+  - statement: The rule omits eclipses and patches hidden by terrain. Refine the angular order for sharp phase functions.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/illuminated_disk/lune.py: 6abb52c9056bd5de841b996e8c649ca75b5500935deef286b63afae51ef72403
+contexts:
+  - id: cpu
+    scope: &scope Unit sphere and parallel rays on a grid from zero to pi radians
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/illuminated_disk/test_lune.py
+claims:
+  - id: angles
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The rule integrates the projected illuminated fraction and Lambert phase curve and gives the required angle cosines.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed for 31 phase angles, five direction checks, a thin crescent and invalid inputs.
+    sources: [&driver methods/illuminated_disk/test_lune.py]
+    artifacts:
+      - source: *driver
+        sha256: c1f83b6c688f74423b227cefd5eb2a156bbf3307453bee8f0509ba005790e5be
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare order 16 against analytic integrals within 2e-14 and check local dot products at order 13.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: angles
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
