@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.level_currents
+  name: Signed population currents
+  description: Account for forward and inverse events entering a selected group of states.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 113f5f47812a08b1a3e46c18622377f82b490e01
+    entry_points: [methods/level_currents/currents.py:group_currents]
+assumptions:
+  - statement: Use nonnegative event rates in a common unit including reservoir states.
+    evidence: [test]
+limitations:
+  - statement: The calculation needs a complete list of processes to check stationarity. Rates alone do not give heating.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/level_currents/currents.py: c337afd4262ab646a713d3718c423dfde6b8acf28bf2386278e670f5e2e1e211
+contexts:
+  - id: cpu
+    scope: &scope Synthetic cycles, a dominant internal rate, random directed transfers and invalid events
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/level_currents/test_currents.py
+claims:
+  - id: currents
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Summed crossing currents match the level equations for each process.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Six tests passed including reversed cycles and an internal rate of 1e30.
+    sources: [&driver methods/level_currents/test_currents.py]
+    artifacts:
+      - source: *driver
+        sha256: 328cc6c4b4f2583f541065a758111c388a25690fac8ebc4b5d2628a15589920c
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare explicit counts and summed level equations with signed group rates.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: currents
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
