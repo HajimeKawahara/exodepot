@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.worst_case_gain
+  name: Worst case gain of a common adjustment
+  description: Maximize the smallest reduction of a squared residual under bounded parameter changes.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 712a70173c50de4f21704b290a36ab63a8849a3f
+    entry_points: [methods/worst_case_gain/maximin.py:maximize]
+assumptions:
+  - statement: Use fixed real linear responses and comparable whitened objectives in a finite box containing the origin.
+    evidence: [test]
+limitations:
+  - statement: The optimization gap concerns the supplied quadratic models only.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/worst_case_gain/maximin.py: 91838695960a694da6cd0eb21003e8d00e4ca7a371903f1d30e38bed102eff54
+contexts:
+  - id: cpu
+    scope: &scope Synthetic response matrices including a known intersection and competing linear predictions
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/worst_case_gain/test_maximin.py
+claims:
+  - id: gain
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The feasible adjustments and tangent bounds enclose the reference optimum in the analytic and box tests.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including thirty box comparisons and twenty random polytope gap and feasibility checks.
+    sources: [&driver methods/worst_case_gain/test_maximin.py]
+    artifacts:
+      - source: *driver
+        sha256: 8993c1799f81a03cdef47e610d2c91affa60bd08415cbc7603b1709e21d54c7a
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare to analytic optima and bounded least squares and verify random polytope gaps below 0.00002.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: gain
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
