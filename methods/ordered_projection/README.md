@@ -5,6 +5,8 @@ squares. Allow independent heights wherever the unknown line centers can
 reverse the distance ordering. This method can provide feasible spectra
 during an inverse problem. Use [ordered_profiles](../ordered_profiles/)
 for a signed linear objective.
+Projecting detector weights also gives a bound on
+[saturated absorption](../ordered_absorption/) for many depth budgets.
 
 ```python
 from methods.ordered_projection.projection import ordered_projection

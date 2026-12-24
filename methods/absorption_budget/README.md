@@ -10,6 +10,8 @@ Use f(x) = 1 − exp(−x) for optical depths. With f(x) = min(x, 1), the
 variables are fractional coverages. Negative gains receive zero. Any
 constraints on line shape, projected geometry and chemistry must be
 imposed separately. Relaxing them gives a useful upper bound.
+For a known interval of line centers and equal costs, see
+[ordered absorption](../ordered_absorption/).
 
 ```python
 from methods.absorption_budget.allocation import allocation
