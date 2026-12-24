@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.source_rise
+  name: Spectral contrast and source gradients
+  description: Bracket line contrasts with a maximum permitted rise in the source function.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 8982fa0764083f1976b2c69d7a84e7cb9b137b8b
+    entry_points: [methods/source_rise/rise.py:envelopes]
+assumptions:
+  - statement: Use fixed opacity ratios and a common bounded nonnegative source along the ray.
+    evidence: [test]
+limitations:
+  - statement: The calculation excludes profile variations with depth and coupling to the radiation field.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/source_rise/rise.py: 750fb756babaca0228beda6e606ea9a4af57e49483806b0adebb8a5bdfd7c1d3
+contexts:
+  - id: cpu
+    scope: &scope Two analytic opacity ratios and 48 discrete linear programs on synthetic data
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/source_rise/test_rise.py
+claims:
+  - id: envelope
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The lower construction agrees with discrete optimization and both brackets cover the analytic extrema.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed for the continuous and discrete cases and for batching and input checks.
+    sources: [&driver methods/source_rise/test_rise.py]
+    artifacts:
+      - source: *driver
+        sha256: 5368e307432bd29ea4cab67a16abc00003441dd9eca9a20bf69c8f90abe45792
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check coverage to 1e-13 against closed forms and lower endpoint agreement to 1e-8 against linear programs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: envelope
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
