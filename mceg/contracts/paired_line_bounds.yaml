@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.paired_line_bounds
+  name: Paired absorption line bounds
+  description: Maximize signed contrast under a common optical depth ceiling.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: ccbff9636f8f62a72ca8deb89608c573afc567f0
+    entry_points:
+      - methods/paired_line_bounds/paired.py:paired_support
+      - methods/paired_line_bounds/paired.py:log_loss_weights
+assumptions:
+  - statement: "Pure losses, nonnegative pixel mixing and a known optical depth ratio interval in [0,1]."
+    evidence: [test]
+limitations:
+  - statement: "The log bound needs valid pixel loss caps. Additional emission or a mismatched profile can violate the assumptions."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/paired_line_bounds/paired.py: 99199f208b7a5aa2032693bf5bccccd968955ed381c47b2a0554ab937974a3c4
+contexts:
+  - id: cpu
+    scope: &scope "64 signed weight pairs over depths 0 to 12 and 1000 partially covered synthetic spectra"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/paired_line_bounds/test_paired.py"
+claims:
+  - id: support
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "The computed maximum agrees with the dense search to its curvature bound plus 2e-14, and all sampled log contrasts satisfy the upper bound."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "4 tests passed. The interior maximum at ratio 0.5 and weights (1,-1) also agrees with 0.25 within 1e-15."
+    sources: [&driver methods/paired_line_bounds/test_paired.py]
+    artifacts:
+      - source: *driver
+        sha256: 03326d7bb58cff10db8f7011c6ef9e11e1e515e74b8696487018d4ee0d28c2a6
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Compare against 20001 depths with both endpoint ratios, an analytic extremum and synthetic mixtures passed through separate detectors."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: support
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
