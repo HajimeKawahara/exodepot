@@ -2,13 +2,13 @@ schema_version: '0.6'
 model:
   id: exodepot.source_rise
   name: Spectral contrast and source gradients
-  description: Bracket line contrasts with a maximum permitted rise in the source function.
+  description: Bracket line contrasts with a limit on the inward increase of the source and optional attenuation at the same terminal depth.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 8982fa0764083f1976b2c69d7a84e7cb9b137b8b
-    entry_points: [methods/source_rise/rise.py:envelopes]
+    revision: dfe946449f52b914502df84a2ab23667fce173ba
+    entry_points: [methods/source_rise/rise.py:envelopes, methods/source_rise/rise.py:backlit]
 assumptions:
-  - statement: Use fixed opacity ratios and a common bounded nonnegative source along the ray.
+  - statement: Use fixed opacity ratios and a common bounded nonnegative source along the ray with an optional grey background.
     evidence: [test]
 limitations:
   - statement: The calculation excludes profile variations with depth and coupling to the radiation field.
@@ -19,10 +19,10 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/source_rise/rise.py: 750fb756babaca0228beda6e606ea9a4af57e49483806b0adebb8a5bdfd7c1d3
+      methods/source_rise/rise.py: 74bd212066de921051c4683ab29a1aa6aa41f34de1b979b4bfe0bf34a3905e7c
 contexts:
   - id: cpu
-    scope: &scope Two analytic opacity ratios and 48 discrete linear programs on synthetic data
+    scope: &scope Analytic extrema with two and three opacity ratios and 80 discrete linear programs on synthetic data
     settings:
       python: "3.12.2"
       numpy: "2.1.0"
@@ -43,17 +43,17 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Three tests passed for the continuous and discrete cases and for batching and input checks.
+    summary: &result Five tests passed for the continuous and discrete cases and for batching and input checks.
     sources: [&driver methods/source_rise/test_rise.py]
     artifacts:
       - source: *driver
-        sha256: 5368e307432bd29ea4cab67a16abc00003441dd9eca9a20bf69c8f90abe45792
+        sha256: e39a67694d2b7937603ce86ec0b642934a760fa1bfa18b034b6763837a3c62e7
     provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
     reviews:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &check Check coverage to 1e-13 against closed forms and lower endpoint agreement to 1e-8 against linear programs.
+        method: &check Check coverage to 1e-12 against closed forms and lower endpoint agreement to 1e-8 against linear programs.
 assessments:
   - id: checked
     kind: evidence_support
