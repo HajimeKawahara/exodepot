@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.phase_velocity
+  name: Half-period Doppler weights for periodic motion
+  description: Integrate phase occupancy after inverting a smooth saturating velocity law.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 7dec412509432839f5820898cabfc4fbc9521f9d
+    entry_points: [methods/phase_velocity/phases.py:phase_velocity]
+assumptions:
+  - statement: Use uniform phase, positive speed, nonnegative steepness and real bin edges.
+    evidence: [test]
+limitations:
+  - statement: The law assumes constant light within each half cycle. Finite precision loses resolution very near terminal speeds.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/phase_velocity/phases.py: c85671c1cc3cd6d843a4219b36d90c7b4c98ccbd832d1ac840436cef9a78d5d6
+contexts:
+  - id: cpu
+    scope: &scope Analytic sinusoidal motion, finite steepness from 1e-6 to 45 and truncated velocity bins
+    settings:
+      python: "3.12.2"
+      jax: "0.10.0"
+      exojax: "ba07a0c0f1d2ec1ecbdb29c55272c085520af9c6"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: JAX_ENABLE_X64=1 python -m pytest -q methods/phase_velocity/test_phases.py
+claims:
+  - id: occupancy
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Bin masses from the inverse map agree with direct histograms of velocity over phase and the sine limit.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed on CPU including five histograms per half, broadcast and truncation checks and invalid inputs.
+    sources: [&driver methods/phase_velocity/test_phases.py]
+    artifacts:
+      - source: *driver
+        sha256: b5c3da4e0d8250d9703c8e3a05881c7f87089377759e828983d7afd49f85e45c
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare sine bins and both half-cycle histograms with 200000 direct samples each to absolute tolerance 2.1 over the sample size.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: occupancy
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
