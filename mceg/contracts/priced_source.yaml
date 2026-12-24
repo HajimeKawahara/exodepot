@@ -1,0 +1,69 @@
+schema_version: '0.6'
+model:
+  id: exodepot.priced_source
+  name: Separate costs on optical depth and integrated line source
+  description: Bound the support of a backlit profile when both source and terminal opacity have a price.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: fd1e113c0228724af259f4ba035e8bd37ee096aa
+    entry_points: [methods/priced_source/priced.py:priced]
+assumptions:
+  - statement: Use a common nonnegative opacity shape and nonnegative prices in double precision.
+    evidence: [test]
+limitations:
+  - statement: The tests check synthetic line contrasts. Conversion to atomic populations depends on the study.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/priced_source/priced.py: 71346ba39964d0895d7c0b44e82f510e06182bf58932c4cead53f1e9ec825f61
+      methods/source_rise/rise.py: 74bd212066de921051c4683ab29a1aa6aa41f34de1b979b4bfe0bf34a3905e7c
+contexts:
+  - id: cpu
+    scope: &scope A single frequency and signed seven-sample line profiles with independent attenuation weights
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/priced_source/test_priced.py
+claims:
+  - id: prices
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The enclosures cover the analytic maximum and all nine discrete optima.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed including four scalar prices, nine sets of nine terminal depths and invalid costs.
+    sources: [&driver methods/priced_source/test_priced.py]
+    artifacts:
+      - source: *driver
+        sha256: 35294d2c25b3ee9d377185ab0bda2e90a5039e6761ead412423656b179b8f538
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with the maximum of a scalar exponential minus a line and independent linear programs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: prices
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
