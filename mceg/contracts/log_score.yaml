@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.log_score
+  name: Upper supports for log spectrum fits
+  description: Bound the score of a fixed linear response followed by log1p and a projected loss.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ec05fc01c272d24629e06e9a275bf97e71eb9015
+    entry_points: [methods/log_score/curvature.py:coefficients, methods/log_score/curvature.py:box_upper]
+assumptions:
+  - statement: Use componentwise input bounds and a diagonal majorant of the fixed positive semidefinite precision.
+    evidence: [test]
+limitations:
+  - statement: The tests assume valid input limits and exclude roundoff in the bound.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/log_score/curvature.py: 4a65e2122d0692eadf7a0190062ea2bccf4ed61946384e00f188b4429061fd47
+contexts:
+  - id: cpu
+    scope: &scope Three synthetic projected metrics with 500 displacements each and three choices of penalty fraction
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/log_score/test_curvature.py
+claims:
+  - id: remainder
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Direct score changes and quadratic remainders lie below the corresponding bounds.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed including the sampled displacements and the limits with fixed coordinates.
+    sources: [&driver methods/log_score/test_curvature.py]
+    artifacts:
+      - source: *driver
+        sha256: 622fd05c2d1d74b52510086ba4994dfde9e1465b242f6b55a319b1d8b8a08e9d
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check the two inequalities to slack 1e-11 and test negative and diagonal matrices and invalid inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: remainder
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
