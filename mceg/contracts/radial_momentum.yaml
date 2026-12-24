@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.radial_momentum
+  name: Radial photon momentum in a uniform segment
+  description: Project signed losses on two opposed beams along a straight chord.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 14b1a4f0eb9637521e2081122fb38dc1d7edd85d
+    entry_points: [methods/radial_momentum/radial.py:radial_loss]
+assumptions:
+  - statement: Use constant emissivity and extinction with a common optical depth for the paired beams.
+    evidence: [test]
+limitations:
+  - statement: The bound measures geometric interpolation error only, excluding rounding and angular sampling.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/radial_momentum/radial.py: 05ffd90a76e0feec2622b336bca9e966cbf01166afdf864ffa829e8514c25b06
+contexts:
+  - id: cpu
+    scope: &scope Synthetic straight segments away from the origin.
+    settings:
+      python: "3.12.2"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/radial_momentum/test_radial.py
+claims:
+  - id: projection
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The projected losses agree with the tested analytic cases and quadrature within the geometric error plus rounding.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests pass for signed loss, reversed and radial beams, tangency, subdivision and input checks.
+    sources: [&driver methods/radial_momentum/test_radial.py]
+    artifacts:
+      - source: *driver
+        sha256: 03c185e5a202c853f308c8b72aa24ab68a9ae0dbaedca4b2e73837e47a0ed931
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with direct quadrature of attenuated radial cosines and analytic limits.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: projection
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
