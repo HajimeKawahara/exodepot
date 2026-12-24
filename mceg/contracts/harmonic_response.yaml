@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.harmonic_response
+  name: Periodic linear response of rate and energy equations
+  description: Solve angular frequency shifts of a matrix pencil with a complex generalized Schur decomposition.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 5372621eea4a7ad9ec78d09729c7fa74a4ec35e6
+    entry_points: [methods/harmonic_response/periodic.py:response]
+assumptions:
+  - statement: Use constant Jacobian and capacity matrices and a unique solution at each shift.
+    evidence: [test]
+limitations:
+  - statement: The residual tests the equations. Forward accuracy near resonance and stability require separate checks.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/harmonic_response/periodic.py: 73e86f366f0ddc8fc0110749602edb1776e94f4b42b6f61ab920bb7f103c8217
+contexts:
+  - id: cpu
+    scope: &scope Synthetic finite systems including a zero capacity row
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/harmonic_response/test_periodic.py
+claims:
+  - id: method
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The returned amplitudes match direct shifted solves and a time-domain phase test.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four synthetic tests passed, including a singular static shift and simultaneous algebraic balance.
+    sources: [&driver methods/harmonic_response/test_periodic.py]
+    artifacts:
+      - source: *driver
+        sha256: 943c49c29f5995f38c2b8519b2f790c7fc6b4c3c711ce428320627e48ce49154
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check a scalar lag in time, real and complex pencils against dense direct solves, and invalid inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: method
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
