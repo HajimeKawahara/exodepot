@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.pressure_tube
+  name: Steady flow through a tube with variable pressure
+  description: March the momentum equation on one branch with an implicit derivative.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ffe0751aafad75e105d55c65b2243e8684c8e6b4
+    entry_points: [methods/pressure_tube/march.py:march]
+assumptions:
+  - statement: Use smooth positive states with an isolated root on every bracket and increasing residual at the root.
+    evidence: [test]
+limitations:
+  - statement: The tests exclude shocks and do not determine sonic boundary conditions.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/pressure_tube/march.py: 3449215dd508b46f0fa2475284a801692995bd48b41bd080ec3e1bcca173f055
+contexts:
+  - id: cpu
+    scope: &scope Double precision CPU checks on smooth synthetic streams
+    settings:
+      python: "3.12.2"
+      jax: "0.10.0"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: JAX_ENABLE_X64=1 python -m pytest -q methods/pressure_tube/test_march.py
+claims:
+  - id: flow
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The method reproduces the sonic and varying temperature examples and shows second order convergence for one polytropic flow.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Six tests passed on two sonic branches, a nonisothermal solution, mesh doubling, invalid brackets and gradients.
+    sources: [&driver methods/pressure_tube/test_march.py]
+    artifacts:
+      - source: *driver
+        sha256: 39cbb7639f51449c3393dc7b8ea7c171d82b53f1d0477734847cc1380fc034ef
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check sonic speeds to relative tolerance 1e-11 and the error ratio on doubling the polytropic grid between 3.9 and 4.1.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: flow
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
