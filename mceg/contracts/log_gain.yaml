@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.log_gain
+  name: Signed log gain at a common continuum
+  description: Give two linear bounds for a weighted log increment under an unknown continuum shared by a channel group.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 6cac597f17221c687642bd097b0f7fa274a0b45b
+    entry_points:
+      - methods/log_gain/chords.py:gain_chords
+assumptions:
+  - statement: "Additive nonnegative light with a valid upper bound at each sampled pixel and a common grey continuum in a bounded interval. Real weights and nonnegative pixel scales."
+    evidence: [test]
+limitations:
+  - statement: "A separate continuum contribution and any negative changes require other bounds. The tests sample finitely many continua and scales."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/log_gain/chords.py: b931a1124e2f106730add39db0aa858ab6e54d0003cfe7dae6501dc991a1c267
+contexts:
+  - id: cpu
+    scope: &scope "Synthetic signed weights in 576 groups of eight channels at 41 continuum fractions and analytic two-channel examples"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/log_gain/test_chords.py"
+claims:
+  - id: chord
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "Interpolating the endpoint coefficients bounds each sampled log increment from above to floating point tolerance."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed including mixed signs, a tighter shared-continuum bound, the zero continuum case and invalid inputs."
+    sources: [&driver methods/log_gain/test_chords.py]
+    artifacts:
+      - source: *driver
+        sha256: af896ac3cc03867c8686e1f3bfafaaf59a55c82f44c218cddc29d4d9cce11832
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Compare each increment with NumPy log1p for 41 fractions including both endpoints. Require maximum violation below 2e-14. Verify the exact midpoint slope for a negative weight with vanishing peak."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: chord
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
