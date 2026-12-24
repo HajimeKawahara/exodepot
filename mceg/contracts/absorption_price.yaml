@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.absorption_price
+  name: Signed absorption and layer efficiencies
+  description: Bound changes using two moments of the initial layer distribution.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: 1b0870d95c03b1bb324ade684d11163d4c5cf844
+    entry_points: [methods/absorption_price/price.py:gain]
+assumptions:
+  - statement: Use nonnegative square roots of depths, a common positive price and a quadratic change budget.
+    evidence: [test]
+limitations:
+  - statement: The tests cover fixed weights and synthetic absorption without source terms.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic spectra only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/absorption_price/price.py: eb3f3fd242fd28470021690d63a770a440590a8018f0e57d3b6b980fc6c88a4d
+contexts:
+  - id: cpu
+    scope: &scope Random depth perturbations and two shifted Gaussian layers on a uniform grid
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/absorption_price/test_price.py
+claims:
+  - id: budget
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The computed limit covers the sampled signed responses at the stated costs.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed covering 5000 depth perturbations, 100 translated mixtures, degenerate cases and invalid inputs.
+    sources: [&driver methods/absorption_price/test_price.py]
+    artifacts:
+      - source: *driver
+        sha256: fd06f1076943eb1ea684a7469ee8d99c7b4382561ca7774737bf7af79bbdae41
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare changes with the upper limit to absolute slack 1e-14 and check the limiting cases.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: budget
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
