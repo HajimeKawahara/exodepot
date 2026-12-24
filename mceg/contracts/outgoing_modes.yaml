@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.outgoing_modes
+  name: Outgoing modes of coupled wave stacks
+  description: Evaluate the boundary determinant and recover two candidate fields by matching outgoing subspaces.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: a6411068eccb31ab42a82dfaf99468128ff95670
+    entry_points: [methods/outgoing_modes/matching.py:match]
+assumptions:
+  - statement: Use invertible well-conditioned transfer steps with a common channel order at each face.
+    evidence: [test]
+limitations:
+  - statement: The reconstruction can lose weak components or select one vector in a multiple mode.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/outgoing_modes/matching.py: 8c2109985d56927d78def915d46a5bd7f90a201c599952f0077953ee34368365
+contexts:
+  - id: cpu
+    scope: &scope Finite complex stacks, a synthetic outgoing pole and a long diagonal barrier
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/outgoing_modes/test_matching.py
+claims:
+  - id: match
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Subspace matching preserves the direct boundary determinant and recovers the prescribed outgoing fields.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed for short complex stacks at all cuts, a pole and its control, a 1500-step barrier and invalid inputs.
+    sources: [&driver methods/outgoing_modes/test_matching.py]
+    artifacts:
+      - source: *driver
+        sha256: 5d05374869f86ba4a64201a9df9f3062aae1845f988adf474281a35234f9a264
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare determinants and face recurrences to absolute tolerance 2e-12 and check the analytic log magnitude within 1e-9.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: match
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
