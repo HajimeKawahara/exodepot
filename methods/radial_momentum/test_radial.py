@@ -6,13 +6,13 @@ from scipy.integrate import quad
 from radial import chord, radial_loss
 
 
-def exact(b, a, c, depth, loss):
+def exact(b, a, c, depth, loss, column=False):
     def integral(f):
         return quad(f, 0, 1, epsabs=1e-13, epsrel=1e-12)[0]
 
     def mu(u):
         x = a + u * (c - a)
-        return x / hypot(x, b)
+        return x / hypot(x, b) ** (3 if column else 1)
 
     def weight(u):
         return exp(-depth * u)
@@ -57,6 +57,17 @@ def test_reflection_and_subdivision():
             bound += z
         assert abs(result - target) < bound
         assert bound < 0.06 / count**3
+
+
+def test_pressure_integral():
+    for b, a, c in [(0, 1, 1.6), (0.8, -0.2, 0.1), (1.5, -1.2, -1.1)]:
+        for t in [-3, 0, 2, 30]:
+            y, err = radial_loss(chord(b, a, c, column=True), t, 1, -3)
+            target = exact(b, a, c, t, 1, True) - exact(b, c, a, t, -3, True)
+            assert abs(y - target) <= err + 1e-14
+            z = radial_loss(chord(3 * b, 3 * a, 3 * c, column=True), t, 1, -3)
+            assert isclose(z[0] * 9, y, abs_tol=3e-15)
+            assert isclose(z[1] * 9, err)
 
 
 def test_invalid():

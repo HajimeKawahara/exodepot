@@ -3,8 +3,8 @@
 from math import hypot, isfinite, tanh
 
 
-def chord(impact, left, right):
-    """Prepare geometry for a straight segment. Coordinates increase to the right."""
+def chord(impact, left, right, *, column=False):
+    """Prepare a projected segment, with an optional inverse square of radius."""
     if not all(map(isfinite, (impact, left, right))) or impact < 0 or right <= left:
         raise ValueError("expected nonnegative impact and increasing finite coordinates")
     r0 = hypot(impact, left)
@@ -14,7 +14,12 @@ def chord(impact, left, right):
         raise ValueError("radial direction is undefined at the origin")
     a, b = left / r0, right / r1
     mean = (left + right) / (r0 + r1)
-    return (a + b) / 2, b - a, mean, ((right - left) / rmin) ** 3 / 4
+    factor = ((right - left) / rmin) ** 3 / 4
+    if column:
+        a, b = a / r0**2, b / r1**2
+        mean = mean / (r0 * r1)
+        factor *= 8 / rmin**2
+    return (a + b) / 2, b - a, mean, factor
 
 
 def radial_loss(geometry, tau, forward, backward):

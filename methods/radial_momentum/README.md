@@ -37,6 +37,18 @@ length L and minimum radius R, differentiating x / hypot(b, x) gives a
 third derivative in u bounded by 3(L/R)³. The error is therefore at most
 (L/R)³ u(1 − u)/4. Average against the two exponential loss profiles.
 
+For the pressure difference in a spherical shell, use
+`chord(b, left, right, column=True)`. This also divides the projected
+loss by the squared local radius. Integrate over the same rays, divide
+by c and divide by the solid angle occupied by the material at the
+center of the sphere. This last division converts a spherical integral
+to a column average. Use consistent area and radius units.
+
+The projection in this case is x/r³. Its segment average is the ordinary
+mean cosine divided by the product of endpoint radii. Its third derivative
+in x is (−9 + 90y − 105y²)/r⁵ with y = x²/r², bounded by 24/R⁵ in
+magnitude. The geometric error bound is multiplied by 8/R².
+
 The bound excludes roundoff, ray sampling and errors in the transfer
 inputs. For optically thin segments compute both signed losses directly
 with a stable exponential difference. The method assumes neither an
