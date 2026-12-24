@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.source_matrix
+  name: Emergent spectrum response to grouped sources
+  description: Use one reverse pass through an ExoJAX formal solution for all regions on a ray.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: cac00c15660f0b2c658296f63943a3a55c37ba3d
+    entry_points: [methods/source_matrix/matrix.py:source_matrix]
+assumptions:
+  - statement: Use fixed optical depths and independent frequencies with segments ordered from the observer.
+    evidence: [test]
+limitations:
+  - statement: The source matrix alone cannot account for feedback on opacity or scattering.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/source_matrix/matrix.py: c71aaf843d4b70a21e396784c368918e1efbdb22ad79db06ae8205197f7c8940
+contexts:
+  - id: cpu
+    scope: &scope Repeated crossings at two viewing angles and a single isothermal slab
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      exojax_revision: "ba07a0c0f1d2ec1ecbdb29c55272c085520af9c6"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/source_matrix/test_matrix.py
+claims:
+  - id: response
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The grouped affine spectra agree with scalar transport and conserve a uniform source.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed with 16 random source combinations, repeated labels, thin and opaque limits and invalid rays.
+    sources: [&driver methods/source_matrix/test_matrix.py]
+    artifacts:
+      - source: *driver
+        sha256: 61a8f6b79c9e62340e193adeb7dea77f89aa0ccf06c8ccf4378d55d11497050e
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare against a direct segment recurrence and check the partition of response between gas and surface.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: response
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
