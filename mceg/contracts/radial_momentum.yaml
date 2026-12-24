@@ -5,7 +5,7 @@ model:
   description: Project signed losses on two opposed beams along a straight chord.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 14b1a4f0eb9637521e2081122fb38dc1d7edd85d
+    revision: 8538bc1a82bf1d1729ef6225b30df96088cf51a3
     entry_points: [methods/radial_momentum/radial.py:radial_loss]
 assumptions:
   - statement: Use constant emissivity and extinction with a common optical depth for the paired beams.
@@ -19,7 +19,7 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/radial_momentum/radial.py: 05ffd90a76e0feec2622b336bca9e966cbf01166afdf864ffa829e8514c25b06
+      methods/radial_momentum/radial.py: c337e9dcf3a4877d5dd3eb96c74b24b84d2ea0eebcc71a08dd76d425fb917c84
 contexts:
   - id: cpu
     scope: &scope Synthetic straight segments away from the origin.
@@ -30,10 +30,10 @@ contexts:
       rerun: python -m pytest -q methods/radial_momentum/test_radial.py
 claims:
   - id: projection
-    revision: '1'
+    revision: '2'
     kind: numerical_verification
     scope: *scope
-    statement: The projected losses agree with the tested analytic cases and quadrature within the geometric error plus rounding.
+    statement: The projected losses with and without column weighting agree with the tested analytic cases and quadrature within the geometric error plus rounding.
 evidence:
   - id: test
     kind: numerical_test
@@ -41,11 +41,11 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Four tests pass for signed loss, reversed and radial beams, tangency, subdivision and input checks.
+    summary: &result Five tests pass for inverse-square weighting, signed loss, reversed and radial beams, tangency, subdivision and input checks.
     sources: [&driver methods/radial_momentum/test_radial.py]
     artifacts:
       - source: *driver
-        sha256: 03c185e5a202c853f308c8b72aa24ab68a9ae0dbaedca4b2e73837e47a0ed931
+        sha256: 322aebc6c2b573165cb9ae240d91dd67f335e96f01fb667597de3d1c0225f8d4
     provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
     reviews:
       - actor: ai
@@ -57,10 +57,10 @@ assessments:
     kind: evidence_support
     origin: reviewed
     claim: projection
-    claim_revision: '1'
+    claim_revision: '2'
     subject: code
     context: cpu
-    method: {id: reference, revision: '1', description: *check}
+    method: {id: reference, revision: '2', description: *check}
     evidence: [test]
     status: supported
     reasons: [*result]
