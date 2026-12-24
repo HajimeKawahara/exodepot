@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.alfven_sidebands
+  name: Perturbations of a traveling shear
+  description: Assemble a Fourier generator for the transverse stability of an imposed shear in reduced MHD.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: c36871e559513f5f5d9456b169d038bb6303e887
+    entry_points: [methods/alfven_sidebands/sidebands.py:generator]
+assumptions:
+  - statement: Use an incompressible uniform medium and a monochromatic carrier independent of the perturbations.
+    evidence: [test]
+limitations:
+  - statement: The tests concern a truncated system without stratification or propagation to a physical boundary.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/alfven_sidebands/sidebands.py: 67f76ed1d804d83f1da53756a2d420ab62f7f255c9eb7f683a3b3d009bbe1b3d
+contexts:
+  - id: cpu
+    scope: &scope Synthetic fields on a periodic domain with perturbations perpendicular to a uniform guide field
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/alfven_sidebands/test_sidebands.py
+claims:
+  - id: modes
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The temporal operator reproduces the projected velocity and induction equations and their tested limits.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed on 40 random fields, ideal and damped one-way waves, a steady shear and invalid inputs.
+    sources: [&driver methods/alfven_sidebands/test_sidebands.py]
+    artifacts:
+      - source: *driver
+        sha256: 0ef7d2653e8391d0a003d07459b483ac6a3a5731980db3259d0e4aad78a1a0b4
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare the projection with direct periodic collocation to absolute tolerance 2e-12 and check the one-way and steady limits.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: modes
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
