@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.polarized_slab
+  name: Stokes I transmission in a uniform polarizing slab
+  description: Compute intensity loss with dichroism and anomalous dispersion, including a normal triplet.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: f4a73286783f26c214d9d47d2fc1f666f1271953
+    entry_points: [methods/polarized_slab/polar.py:slab_loss, methods/polarized_slab/polar.py:triplet_loss]
+assumptions:
+  - statement: Use a constant propagation matrix and unpolarized incident radiation.
+    evidence: [test]
+limitations:
+  - statement: The scalar output cannot track polarized light through a sequence of layers.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/polarized_slab/polar.py: 8dc9633c71ffa211eb637c27b321b7af448d3c94205230a0ecc9254540ae8200
+contexts:
+  - id: cpu
+    scope: &scope Uniform synthetic cases with JAX float64 on CPU.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      jax: "0.10.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/polarized_slab/test_polar.py
+claims:
+  - id: transmission
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Computed losses agree with the tested matrix exponentials and analytic limits.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests pass for Stokes I, a repeated root, finite differences, limiting fields and thick rays.
+    sources: [&driver methods/polarized_slab/test_polar.py]
+    artifacts:
+      - source: *driver
+        sha256: abd6cebf91300be8fd6d608814b8df38aac36f36cb4968f5c4742adbb0dccba8
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with SciPy matrix exponentials, limiting orientations and direct numerical derivatives.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: transmission
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
