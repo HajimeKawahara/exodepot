@@ -21,7 +21,19 @@ The four results have shape `(..., len(t)-1)`. For example, with
     lower, upper = 0.8*a + 0.2*c, 0.8*b + 0.2*e
 
 bracket the supremum of `w @ I` at each limit. A source can vanish
-beyond a shorter column. Treat background attenuation separately.
+beyond a shorter column. For a backlit column use
+
+    lower, upper = backlit(w, a, f, t, M, d, B)
+
+This bounds the best joint score for a common terminal depth Z between
+zero and T and a grey background b in [0,B]. The additional term is
+`b * sum(a_i * (1-exp(-Z*f_i)))`. Choose `a = -w` for line excess above
+the incident continuum. At a depth knot maximize both contributions at
+that knot. Inside a cell bound the emission by its value optimized at the
+right knot and bound the attenuation by both endpoints plus the curvature
+allowance below. Take running maxima of the combined scores. The two
+components use a common opacity scale. Interleaved continuum sources
+require a different model.
 
 ## Why it works
 

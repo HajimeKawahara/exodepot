@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy.optimize import linprog
 
-from rise import envelopes
+from rise import backlit, envelopes
 
 
 @pytest.fixture(autouse=True)
@@ -58,3 +58,43 @@ def test_batch_and_domain():
         envelopes([1.], [1., 2.], [0., 1.])
     with pytest.raises(ValueError):
         envelopes([1.], [1.], [1.])
+
+
+def test_common_depth():
+    t = np.linspace(0., 4., 1601)
+    w, a = np.array([0., 1., -1.]), np.array([1., -1., 0.])
+    # The loss term peaks before the emission. Their sum at a common
+    # knot peaks between those two individual maxima.
+    lo, hi = backlit(w, a, [4., 2., 1.], t, 1., 0., 1.)
+    x = np.minimum(t[1:], np.log(4.)/3.)
+    ref = np.exp(-x)-np.exp(-4.*x)
+    assert np.min(ref-lo) >= -1.e-12 and np.min(hi-ref) >= -1.e-12
+    assert np.max(hi-lo) < .0015
+    assert hi[-1] < .48
+
+    lo, hi = backlit(w, -w, [4., 2., 1.], t, 1., 0., 0.)
+    l, h, _, _ = envelopes(w, [4., 2., 1.], t)
+    np.testing.assert_allclose([l, h], [lo, hi])
+    assert np.isnan(backlit(w, -w, [1., 1., 1.], t, 1., 2., 0.)).all()
+
+
+def test_joint_programs():
+    rng = np.random.default_rng(17)
+    f = np.array([0., .1, .2, 1., 1.5])
+    t = np.r_[0., np.geomspace(.02, 16., 8)]
+    w, a = rng.normal(size=(2, 4, len(f)))
+    s, d, b = 1.2, .4, .7
+    lo, hi = np.asarray(jax.jit(backlit)(w, a, f, t, s, d, b))
+    p = -np.expm1(-np.outer(f, t))
+    for row in range(len(w)):
+        best = 0.
+        for n in range(1, len(t)):
+            i, j = np.triu_indices(n, 1)
+            pairs = np.eye(n+1)[j] - np.eye(n+1)[i]
+            value = np.r_[w[row] @ np.diff(p[:, :n+1]), a[row] @ p[:, n]]
+            fit = linprog(-value, pairs, np.full(len(i), d),
+                          bounds=[(0., s)]*n + [(0., b)])
+            assert fit.success
+            best = max(best, -fit.fun)
+            assert abs(best-lo[row, n-1]) < 1.e-10
+            assert best <= hi[row, n-1]+1.e-10

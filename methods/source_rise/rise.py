@@ -41,3 +41,32 @@ def envelopes(weights, profile, depths):
     free_hi = jnp.cumsum(area + h**3 * third / 12., axis)
     return tuple(jnp.where(valid, x, jnp.nan)
                  for x in (step_lo, jnp.minimum(step_hi, free_hi), free_lo, free_hi))
+
+
+def backlit(weights, attenuation, profile, depths, maximum, rise, background):
+    """Bracket a contrast with loss at the same unknown column depth.
+
+    The two weight arrays act on the emitted light and the positive amount
+    of absorbed light, respectively. Use opposite weights for a signed sum
+    of line excesses. Source maximum, allowed rise and background ceiling
+    broadcast against the leading weight dimensions. The final axis of
+    each result indexes the positive depth limits.
+    """
+    w, a = jnp.broadcast_arrays(jnp.asarray(weights, float), jnp.asarray(attenuation, float))
+    f, t = jnp.asarray(profile, float), jnp.asarray(depths, float)
+    s, d, b = (jnp.asarray(v, float)[..., None] for v in (maximum, rise, background))
+    valid = (jnp.isfinite(s) & jnp.isfinite(d) & jnp.isfinite(b)
+             & (d >= 0.) & (s >= d) & (b >= 0.)
+             & jnp.all(jnp.isfinite(a), axis=-1, keepdims=True))
+    lo, hi, u, v = envelopes(w, f, t)
+    tau = f[:, None] * t
+    q = a @ (-jnp.expm1(-tau))
+    err = (jnp.abs(a) * f**2) @ jnp.exp(-tau[:, :-1]) * (jnp.diff(t)**2 / 8.)
+    # At a knot the source may switch off before the background enters.
+    lower = (s-d)*lo + d*u + b*jnp.maximum(q[..., 1:], 0.)
+    # For any depth inside a cell the best emission at the right knot
+    # remains an upper bound, even if the background peaks earlier.
+    loss = jnp.maximum(q[..., :-1], q[..., 1:]) + err
+    upper = (s-d)*hi + d*v + b*jnp.maximum(loss, 0.)
+    return tuple(jnp.where(valid, jax.lax.cummax(x, x.ndim - 1), jnp.nan)
+                 for x in (lower, upper))
