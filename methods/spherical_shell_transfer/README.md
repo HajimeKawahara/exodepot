@@ -1,0 +1,96 @@
+# Radiation inside spherical shells
+
+How much light reaches the gas inside a shell? A transit calculation can
+sum the optical depths along a chord. For radiative excitation we also
+need the **mean intensity** inside each shell. A photon emitted on the
+far side traverses more material than one emitted near the exit. Keep the
+two crossings in travel order and sweep in both directions.
+
+![An unobstructed chord, a ray from an opaque core and the intensity along the chord](spherical_shell_transfer.png)
+
+## Reproduce the blue ray
+
+From this directory, in a fresh Python environment, install
+`python -m pip install "jax[cpu]" numpy pytest`. Only JAX is needed by
+[spherical.py](spherical.py). The two public functions accept arrays.
+
+```python
+import jax.numpy as jnp
+from spherical import spherical_shell_paths, spherical_shell_transfer
+
+paths = spherical_shell_paths(jnp.array([5., 2.]), jnp.array([3.]))
+field = spherical_shell_transfer(
+    paths, extinction=jnp.array([[1/8]]), emissivity=jnp.zeros((1, 1)),
+    incident_left=jnp.ones((1, 1)), incident_right=jnp.zeros((1, 1)),
+    ray_weight=jnp.ones(1),
+)
+print(paths.length)           # [[4. 4.]]
+print(field.outgoing_right)   # [[0.367879...]]
+print(field.mean_intensity)   # [[0.316060...]]
+```
+
+The radius is 5, the core radius is 2 and the ray misses the center by 3.
+Each half has length $\sqrt{5^2-3^2}=4$. With unit incident intensity,
+no emission and total optical depth one, the exit intensity is $e^{-1}$.
+The shaded area divided by 8 gives the forward mean $1-e^{-1}$. The
+reverse ray is dark, so averaging both directions halves this value.
+One chord samples only part of the shell.
+
+## Geometry, coefficients and weights
+
+- Supply descending outer-to-inner radii and nonnegative impact parameters
+  in the same unit. A boundary contributes the coordinate
+  $z=\sqrt{\max(R^2-b^2,0)}$. Successive differences give segment lengths.
+  Missed segments have zero length. A tangent to the core keeps both halves.
+- Shell spectra have shape `(shells, frequencies)`. Extinction $\alpha$ is
+  inverse length and emissivity $j$ is specific intensity per length.
+  The two boundary arrays have shape `(rays, frequencies)`. Left means
+  the far exterior, or the near core surface for `paths.hits_core`.
+  Right means the near exterior. Output names identify the exit end.
+- For constant coefficients over length $\ell$, define $\tau=\alpha\ell$,
+  $\beta=(1-e^{-\tau})/\tau$ and $\gamma=(1-\beta)/\tau$. Integrating
+  $dI/ds=j-\alpha I$ gives
+
+$$
+I_{\rm out}=e^{-\tau}I_{\rm in}+\beta j\ell,\qquad
+\overline I=\beta I_{\rm in}+\gamma j\ell .
+$$
+
+At zero extinction the limits are $\beta=1$ and $\gamma=1/2$.
+`local_response` averages $\ell\gamma$ at fixed segment entrance intensity.
+Differentiate the whole sweep to include changes on subsequent visits.
+
+Assign one nonnegative projected area per ray. Under spherical symmetry
+integrate in $b^2$ with area $\pi\,d(b^2)$. For the orange ray only the
+near interval is stored. Its hidden partner has the same directional mean
+under this symmetry, so use `area * jnp.where(paths.hits_core, 2, 1)`.
+For each shell sum area times length to obtain `volume` and use these
+products to weight the two-direction mean. Zero sampled volume returns a
+zero placeholder for the mean and local response. Check coverage explicitly.
+
+## Checks and limits
+
+Run `JAX_PLATFORMS=cpu python -m pytest -q test_spherical.py`. Seven cases
+cover geometry, autodiff, transparent emission, an optically thick channel,
+boundary energy balance and the solid angle of an illuminated core.
+Two additional checks run with ExoJAX installed. They compare both chord
+matrices and radial intensities in both directions. The tests set precision
+locally. For thin shells consider enabling JAX x64 in the calling program.
+
+This is a straight-ray, static formal solution with prescribed coefficients.
+It supplies no scattering closure, velocity field or level populations.
+Small signed depths are possible. Large gain can overflow. Derivatives at
+changes in ray topology have no general physical interpretation. Under
+asymmetric illumination the reported average describes the supplied sample.
+
+## Origin and repair
+
+The method grew out of Hα radiative transfer work in
+[exojax-escape](https://github.com/HajimeKawahara/exojax-escape).
+Code, tests and figure were adapted from the MIT-licensed
+[ExoJAX proposal](https://github.com/HajimeKawahara/exojax/commit/c28adf26b423ebe2e0e629bfd8b9c50c29ea1d9f)
+([closed PR #861](https://github.com/HajimeKawahara/exojax/pull/861)).
+The original import of the private `exojax.rt.direct_sfm` helper fails
+on ExoJAX 2.6.0. This version evaluates both averages from one small-depth
+series and guards the square-root argument at tangency. It requires no
+patch to ExoJAX. Synthetic numerical checks establish no atmospheric fit.
