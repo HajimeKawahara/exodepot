@@ -7,6 +7,9 @@ can find a method, run a small check, repair it for a new problem and leave
 the result for the next agent. That loop works even if a method never moves
 into another library and the underlying language model never changes.
 
+To use ExoDepot in a research project, copy [this short section](examples/AGENTS.md)
+into the project's `AGENTS.md` and adjust the local checkout path.
+
 **First example** · [Radiation inside spherical shells](methods/spherical_shell_transfer/README.md).
 The same calculation gives the light that reaches an observer and the
 radiation that the gas encounters on the way.
