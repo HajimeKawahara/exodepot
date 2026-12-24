@@ -80,6 +80,8 @@ locally. For thin shells consider enabling JAX x64 in the calling program.
 The [method MCEG record](../../mceg/contracts/spherical_shell_transfer.yaml)
 checks the two-way energy budget. The [uniform sphere](#reuse-in-a-uniform-sphere)
 has a separate record for the accuracy of its angular quadrature.
+The [Maxwellian collision rate check](../maxwellian_collision_rates/uses/shell_averages.md)
+uses the mean and local response as exponential quadrature weights.
 
 This is a straight-ray, static formal solution with prescribed coefficients.
 It supplies no scattering closure, velocity field or level populations.
