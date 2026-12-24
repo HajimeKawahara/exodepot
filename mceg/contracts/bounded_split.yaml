@@ -1,0 +1,69 @@
+schema_version: '0.6'
+model:
+  id: exodepot.bounded_split
+  name: Choosing a component split with box constraints
+  description: Profile split amplitudes with OrthRAMP and prune with residual bounds.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 583b7aafdea1a9511a52d47e64b6c15022e83dec
+    entry_points: [methods/bounded_split/split_bound.py:best_split]
+assumptions:
+  - statement: Use a fixed whitened linear design, finite amplitude boxes of positive width and float64.
+    evidence: [test]
+limitations:
+  - statement: The checks do not assess optimality of a sequence of greedy choices or scientific applicability.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/bounded_split/split_bound.py: 3957b02c77ad4864015c7281e2f5ec69b574d15297a89cf9b2e921e3cfa794d4
+contexts:
+  - id: cpu
+    scope: &scope Two analytic examples and six synthetic designs with rank deficiency and active bounds
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      scipy: "1.17.1"
+      orthramp_revision: "06f7e35a13b3f20ff9e7bfb72bbff5462ccb55d1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/bounded_split/test_split_bound.py
+claims:
+  - id: split
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The chosen split attained the best tested residual and the ceilings covered the reference gains within floating point tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including a pruned split, a reversal of the projected rank and six small exhaustive searches.
+    sources: [&driver methods/bounded_split/test_split_bound.py]
+    artifacts:
+      - source: *driver
+        sha256: de033278e0dfecea494aa4a21856b75f97645cdd47d46a363d7a06338712556c
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with prescribed optima and enumerate the faces of each box for six designs and six splits each.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: split
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
