@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.hydrogen_drag
+  name: Heating by drift between hydrogen and protons
+  description: Compute volumetric frictional heating or the drift speed at a specified cooling rate.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: f348a08e57a6710988a5369a6c09aba4643268cd
+    entry_points: [methods/hydrogen_drag/drag.py:drag_heat, methods/hydrogen_drag/drag.py:speed_limit]
+assumptions:
+  - statement: Use equal masses, one temperature and a fitted rate valid at effective speeds of at least one km/s.
+    evidence: [test]
+limitations:
+  - statement: The comparison checks the inversion of a fitted law. It does not validate the collision physics.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic spectra only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/hydrogen_drag/drag.py: 57480398ee203746183dc363060eea0504ca228a012ea55ee1d25e3dc16828b5
+contexts:
+  - id: cpu
+    scope: &scope A cgs reference, density scaling and 123 inversions at three temperatures
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/hydrogen_drag/test_drag.py
+claims:
+  - id: inverse
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The inverse recovers the specified rates and agrees with a separate scalar root search.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including scalar reference roots, broadcasting, zero drift and invalid inputs.
+    sources: [&driver methods/hydrogen_drag/test_drag.py]
+    artifacts:
+      - source: *driver
+        sha256: 4d18981241a9c584653681d02fae4bf6b2a6930419bf2a5e0ebb8cdf7d82b988
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with Brent roots and evaluate the inverted heating to relative tolerance 1e-12.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: inverse
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
