@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.box_diagnostic
+  name: A linear diagnostic with a residual budget
+  description: Enclose the minimum cost using a feasible spectrum and an optimized tangent bound.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 11d954ae9a8c9a8e944e211da18f61c3896873c3
+    entry_points: [methods/box_diagnostic/extrema.py:minimum]
+assumptions:
+  - statement: Use finite boxes with positive width and whitened data with slack at the best fit.
+    evidence: [test]
+limitations:
+  - statement: The numerical tests provide no calibration of a physical model or error budget.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/box_diagnostic/extrema.py: bece17d3a4a6f3c96592e5bff10c6ea2a042c5d853066514e6178ebaef305bd9
+contexts:
+  - id: cpu
+    scope: &scope Synthetic ellipsoids and a rank deficient design with active bounds
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/box_diagnostic/test_extrema.py
+claims:
+  - id: extrema
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The brackets cover the analytic optima in the tested cases to floating point tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed covering twelve ellipsoids, a constrained sum with a null direction, a feasible corner and invalid cases.
+    sources: [&driver methods/box_diagnostic/test_extrema.py]
+    artifacts:
+      - source: *driver
+        sha256: f0e837566dcd8cca0d8c009885db766bc01c4141df350a651a719d814066aebb
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare against constrained sums and analytic extrema with a width limit of 0.00002 on the ellipsoids.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: extrema
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
