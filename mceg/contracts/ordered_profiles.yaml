@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ordered_profiles
+  name: Support for line profiles with bounded centers
+  description: Maximize a signed statistic under a velocity order and return a maximizing binary profile.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: dbac79f99830f1aa54459a3f7eb5e6d3ab84f8cd
+    entry_points:
+      - methods/ordered_profiles/order.py:ordered_profile
+assumptions:
+  - statement: "Finite signed weights on an odd uniform grid. Every sample closer to all allowed centers is at least as bright as the more distant sample. Values lie between zero and one."
+    evidence: [test]
+limitations:
+  - statement: "Ordering is necessary for positive mixtures of symmetric peaks and can admit other shapes. Gridding error and physical sufficiency are open."
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic inputs only. Applicability to observed spectra is open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ordered_profiles/order.py: e6ce9e1459e22e4f0ec80e4ecf95ed49414b0a90b29b511dede498cb29745c3c
+contexts:
+  - id: cpu
+    scope: &scope "Synthetic signed arrays with 1, 3, 7, 13 or 23 samples and integer center radii"
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      scipy: "1.17.1"
+      rerun: "python -m pytest -q methods/ordered_profiles/test_order.py"
+claims:
+  - id: support
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: "The maxima agree with linear programs on 124 random rows. Returned profiles respect all ordered pairs."
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result "Four tests passed including singleton grids, ties, array batches, sign changes and invalid inputs."
+    sources: [&driver methods/ordered_profiles/test_order.py]
+    artifacts:
+      - source: *driver
+        sha256: 64d370a1d677dfa93a8d56b696a09fdfe1beeb02a0e6ab136f7993455f44a9d8
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Reviewed the assertions and ran this test file on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check "Generate all endpoint distance constraints. Compare each maximum and the value for its mask against scipy.optimize.linprog with absolute tolerance 1e-12 and NumPy default relative tolerance."
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: support
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
