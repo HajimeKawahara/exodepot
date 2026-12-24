@@ -9,9 +9,8 @@ independently using covariance solves.
 The [spectral separation example](uses/separation.md) tests the same
 design within exodepot and shows the effect of a missing pixel.
 
-A mask applied before whitening can remove rows that contributed to the
-observed means. The partial conditional operator must retain that
-information. Before proposing a library example, compare the two full
-operators on a second binning with gaps and redundant rows, then compare
-the partial result to an explicit conditional covariance. Keep the dense
-reference and the exploratory interface here pending that check.
+The [direct OrthRAMP comparison](uses/orthramp.md) confirms the full
+identity on two binnings with gaps and redundant rows. The masked example
+matches an explicit conditional covariance. A discarded pixel can still
+contribute to a measured bin. An upstream example would need to state
+which observation supplied each mean and when the mask was applied.

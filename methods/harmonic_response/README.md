@@ -29,6 +29,9 @@ shifts and can reject highly disparate equation scales. Scale the equations and 
 particular solution gives no stability guarantee. Coefficients must remain
 fixed over a cycle. The method uses dense matrices.
 
+The [two-level example](uses/populations.md) compares the zero-frequency
+limit to a differentiated stationary population and checks the phase lag.
+
 Original Python implementation under the repository license.
 Run `python -m pytest -q test_periodic.py` for direct solves, time-domain
 phase, simultaneous algebraic balance and input checks.
