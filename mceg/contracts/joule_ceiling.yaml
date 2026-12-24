@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.joule_ceiling
+  name: Joule heating under current and force limits
+  description: Maximize steady frictional dissipation over current magnitude and orientation.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ff7c869ba18663f3d0fe50568fdd66bfe9f2bf4e
+    entry_points: [methods/joule_ceiling/ceiling.py:ceiling]
+assumptions:
+  - statement: Use linear pair friction and electric and magnetic forces on quasi-neutral charge carriers.
+    evidence: [test]
+limitations:
+  - statement: The local optimum can violate global current closure or induction constraints.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/joule_ceiling/ceiling.py: 00256c20b276c326903b446fa6e85cf1b89e944c091813320ded60bf1602a7d9
+contexts:
+  - id: cpu
+    scope: &scope Synthetic one-ion charge pairs in the neutral rest frame
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/joule_ceiling/test_ceiling.py
+claims:
+  - id: ceiling
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The computed upper limit is attained by the predicted current in the direct synthetic solves.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed including 50 randomized systems and field and coupling limits.
+    sources: [&driver methods/joule_ceiling/test_ceiling.py]
+    artifacts:
+      - source: *driver
+        sha256: 5fd4d889efa4f91d9fcd901562f50c7f464691f60570493a5b901ed1aea47469
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check work against a direct solve for both velocities and electric field at the optimum and across 2001 sampled directions.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: ceiling
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
