@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.conic_mixture
+  name: Constrained positive mixtures with a residual radius
+  description: Bound the penalized optimum using a feasible fit and a dual direction checked against all columns.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: cbdb3a1258fce8afc637a38e57cb33a5c5ad6bb8
+    entry_points: [methods/conic_mixture/mixture.py:conic_mixture]
+assumptions:
+  - statement: Use real linear templates, a Euclidean norm and a strictly positive first budget with no relaxation.
+    evidence: [test]
+limitations:
+  - statement: The gap can remain large on early exit. All bounds are numerical and cover supplied columns only.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/conic_mixture/mixture.py: c6e06a58afa3d760b364147bdb978fd7da296eefd669afd391f94fdb61564297
+contexts:
+  - id: cpu
+    scope: &scope Scalar optima, a signed limit and six random 140-column mixtures on CPU
+    settings:
+      python: "3.12.2"
+      scipy: "1.17.1"
+      clarabel: "0.11.1"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/conic_mixture/test_mixture.py
+claims:
+  - id: cone
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The fitted and repaired dual objectives bracket the penalized optimum on synthetic mixtures.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed for analytic solutions, constrained mixtures, feasibility and invalid inputs.
+    sources: [&driver methods/conic_mixture/test_mixture.py]
+    artifacts:
+      - source: *driver
+        sha256: 02d90c11c9dd0efea08ada19efebbaae93ad0f99eb965113fe800c30f2224d7d
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check analytic optima, compare early and final bounds to all-column solutions, check constraints with slack 1e-12 and require final gaps under 2e-7 on six random cases.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: cone
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
