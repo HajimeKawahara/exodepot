@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.driven_line
+  name: Internal forcing between passive loads
+  description: Match two continuous fields across a layered line with arbitrary piecewise constant current sources.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 330c36b4edf988430375d4ccff9a32c041f4b959
+    entry_points: [methods/driven_line/driven.py:driven]
+assumptions:
+  - statement: Use stationary RMS phasors and positive real parts for both propagation coefficients.
+    evidence: [test]
+limitations:
+  - statement: The examples exclude poles and arbitrary impedance ratios.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/driven_line/driven.py: f72fd0595c2194a2f109692caeec83406c6b26156493c60c41219a25e0df904f
+contexts:
+  - id: cpu
+    scope: &scope Synthetic distributed sources in uniform layers and finite passive loads
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/driven_line/test_driven.py
+claims:
+  - id: fields
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Internal fields agree with independent trigonometric propagation and conserve the supplied power.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed including 72 random source profiles, two reflecting cases, thin layers and invalid inputs.
+    sources: [&driver methods/driven_line/test_driven.py]
+    artifacts:
+      - source: *driver
+        sha256: adc8a11df1482e4a169cc9ecd52813c28c79456b77486d4901ef4235ab9816c4
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check the fields, quadrature and local power identity to absolute tolerance 2e-13 on random stacks.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: fields
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
