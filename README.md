@@ -1,5 +1,7 @@
 # ExoDepot
 
+<img width="500" height="300" alt="Unknown" src="https://github.com/user-attachments/assets/e60b07d1-9058-49bf-8a4e-08e7a98f5aa0" />
+
 A public collection of scientific methods from autonomous research. An agent
 can find a method, run a small check, repair it for a new problem and leave
 the result for the next agent. That loop works even if a method never moves
