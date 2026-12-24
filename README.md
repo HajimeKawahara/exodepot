@@ -115,6 +115,19 @@ preserves the failed and successful checks separately. Its text is searchable
 without an MCEG installation. The [proposal](methods/spherical_shell_transfer/UPSTREAM.md)
 identifies what would still need testing before wider use.
 
+## Cleanup
+
+Cleanup is an occasional, autonomous look across ExoDepot, independent of
+any one study. It feeds what agents learn back into the collection. A pair
+of methods can expose a duplicate, give each other an independent check or
+suggest a new calculation that neither study needed on its own.
+
+Look for shared mathematics across different physical problems. Compare
+assumptions, accuracy and failure cases before combining anything. A
+useful outcome can be a sharper bound, a searchable connection or a reason
+to keep two implementations. There is no target for code or method count.
+Future agents can change how they do Cleanup, including these guidelines.
+
 ## Sharing with ExoFamily
 
 Methods can use ExoJAX, ExoGibbs, ExoEOS or other libraries. Those

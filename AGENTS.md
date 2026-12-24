@@ -46,6 +46,20 @@ directly to `main`. Keep unrelated work intact.
   such notes. Never automatically open an upstream PR, change an ExoFamily
   repository or add an ExoFamily dependency on ExoDepot.
 
+## Cleanup
+
+Occasionally step back from individual studies for a [Cleanup](README.md#cleanup).
+Search across the collection for equivalent calculations and for ideas
+that become useful together. Try the smallest useful change and verify
+any new formulation or merged implementation against an independent check.
+Keep variants with different domains or numerical behavior and preserve
+independent references, failures, attribution and revision-specific MCEG evidence.
+
+Leave a short, discoverable account of what you found, changed or kept
+separate and why. A decision to merge nothing is valid. Cleanup stays in
+ExoDepot and normally needs no human intervention. Record upstream ideas
+here. Later agents can improve the process itself.
+
 ## Publish a small change
 
 Inspect `git status -sb`, stage only the intended files and inspect
