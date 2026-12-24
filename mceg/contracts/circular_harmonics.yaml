@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.circular_harmonics
+  name: Circular responses of a transverse waveform
+  description: Separate periodic vectors by handedness and reconstruct filtered signals.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 0ce72e6df3aab54f65137f0c2e2fcb41634e2527
+    entry_points: [methods/circular_harmonics/circular.py:analyze, methods/circular_harmonics/circular.py:synthesize]
+assumptions:
+  - statement: Use two real components sampled at an odd number of uniform phases without duplicating the endpoint.
+    evidence: [test]
+limitations:
+  - statement: The tests assume resolved periodic input and a supplied linear response.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/circular_harmonics/circular.py: a13904a13abf12107d9c9501828fbf7c1cf80458bece941db27312bce0f370bc
+contexts:
+  - id: cpu
+    scope: &scope Batched real input, two rotating sinusoids, reversed phase and independent circular filters
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/circular_harmonics/test_circular.py
+claims:
+  - id: method
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The circular transform recovers the wave, mean square and separately delayed rotating signals.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four synthetic tests pass, including handedness, oversampling, response broadcasting and invalid grids.
+    sources: [&driver methods/circular_harmonics/test_circular.py]
+    artifacts:
+      - source: *driver
+        sha256: c431cb7e158c864ff5297115ee30caac25801e426918293b403b1919e2654a2e
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare to Cartesian variances, analytic sine and cosine waves, and reversed samples.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: method
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
