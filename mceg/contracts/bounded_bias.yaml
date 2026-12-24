@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.bounded_bias
+  name: Bias aware contrast with grouped nuisance limits
+  description: Balance sensitivity to bounded contaminating signals against the standard error of a fixed linear estimate.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: c9299fa07f26399e23b08073d314f3f82b5aeffe
+    entry_points: [methods/bounded_bias/bias.py:adjust]
+assumptions:
+  - statement: Use whitened noise and a full rank signal design with prespecified contrast and nuisance radii.
+    evidence: [test]
+limitations:
+  - statement: The interval calculation conditions on a known noise scale and fixed model. A numerical gap may remain.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/bounded_bias/bias.py: 8fe0a90041e330555e7615cf14fe8fbe385b86ca4bdab6a84d75bdb50ab94f51
+contexts:
+  - id: cpu
+    scope: &scope Synthetic response matrices with disk bounds and a signed target
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/bounded_bias/test_bias.py
+claims:
+  - id: contrast
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The implementation reproduces the analytic optimum for an isotropic disk and the measured bias and variance on random linear designs.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including six radii and fifteen random models checked against explicit angular searches.
+    sources: [&driver methods/bounded_bias/test_bias.py]
+    artifacts:
+      - source: *driver
+        sha256: 1c1a23bb3006d7c5b4cdb8c0f2374ca57e3d54f833a8cbce132c002c398935e1
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check single disk brackets to 1e-10 slack and random model gaps below 0.000002 with direct weight checks.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: contrast
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
