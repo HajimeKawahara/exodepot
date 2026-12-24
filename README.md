@@ -30,6 +30,19 @@ accuracy. Comparing them with an analytic integral revealed the error.
   [paired rate sensitivities](methods/detailed_balance_sensitivity) and
   [Stark profiles](methods/stark_profiles) work with caller-supplied inputs.
 
+## Starting points for transmission spectra
+
+- [Photon-weighted response](methods/photon_weighted_response) integrates
+  stellar photons over velocities and finite pixels.
+- [Conditional spectra](methods/conditional_spectra) identify information
+  lost to binning. [Contrast updates](methods/contrast_update) recover
+  selected measurements on existing posterior draws.
+- [Shared evidence](methods/shared_evidence) estimates separate integrals
+  from one set of forward calls, with an optional nautilus adapter.
+- [Spectral separation](methods/spectral_separation) designs a signed
+  statistic for two prediction families. [Stellar contamination bounds](methods/stellar_contamination_bound)
+  check it over continuous disk and transit chord fractions.
+
 ## Find a method
 
 ```sh
