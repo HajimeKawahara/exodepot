@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.gyrotropic_slab
+  name: Electromagnetic modes of a layered gyrotropic slab
+  description: Discretize the axial index and reconstruct transverse and longitudinal fields with conservative interface gradients.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: f8ffcb42ace260001aa4a3f1a9c1e9c36f20576d
+    entry_points: [methods/gyrotropic_slab/slab_modes.py:modes]
+assumptions:
+  - statement: Use passive local dielectric tensors, no variation in the second transverse coordinate and zero longitudinal fields at both outer faces.
+    evidence: [test]
+limitations:
+  - statement: The discrete calculation needs resolution and conditioning checks for each new application. Cutoffs and other boundaries require care.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/gyrotropic_slab/slab_modes.py: cc30f9dde6d1f32bd091e8e0922f67821c8316c17117c1765a8299beb4bf0b61
+contexts:
+  - id: cpu
+    scope: &scope Cell-centered fields on uniform and irregular grids with real and lossy synthetic permittivities
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/gyrotropic_slab/test_slab_modes.py
+claims:
+  - id: modes
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The two circular limits, discrete transverse cutoffs, normal flux balance and modal dissipation agree with their reference identities.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed covering circular propagation, polarization splitting, flux continuity, absorbed power and input checks.
+    sources: [&driver methods/gyrotropic_slab/test_slab_modes.py]
+    artifacts:
+      - source: *driver
+        sha256: 696b8329c15ff893c3616f27133ec6b28c68012fbd20321c285e1a7a476e8989
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check discrete squared indices to absolute tolerance 1e-11 and the modal power identity at relative 1e-9 or absolute 1e-13.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: modes
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
