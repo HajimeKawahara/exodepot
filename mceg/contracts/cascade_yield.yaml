@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.cascade_yield
+  name: Event yield of a cascade with continuous losses
+  description: Bound the number of selected events per unit incident kinetic energy.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 46abe9173676d46e012e52c80c31e189c5180be7
+    entry_points: [methods/cascade_yield/ceiling.py:yield_ceiling]
+assumptions:
+  - statement: Use a piecewise linear weighted rate and a positive nondecreasing weighted loss.
+    evidence: [test]
+limitations:
+  - statement: The full tree spends at least the specified energy per event with no energy gain and one fixed medium.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/cascade_yield/ceiling.py: b49ea1458ac7ad16e44ac53542337eb156388e38218a2630f0c4d2dc928ce939
+contexts:
+  - id: cpu
+    scope: &scope Synthetic energy tables and branching recurrences only.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/cascade_yield/test_ceiling.py
+claims:
+  - id: counts
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Computed yield bounds cover the tested expected counts through each initial energy.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests pass for a branching recurrence, extreme ratios, interval interiors and input checks.
+    sources: [&driver methods/cascade_yield/test_ceiling.py]
+    artifacts:
+      - source: *driver
+        sha256: 9e2eec5dd9292114d12b67d07936df64843ee5e1f5a314b15600267aedecbdc8
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare to a finite recurrence, analytical values and samples between knots.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: counts
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
