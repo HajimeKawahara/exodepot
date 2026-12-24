@@ -1,0 +1,69 @@
+schema_version: '0.6'
+model:
+  id: exodepot.bounded_steps
+  name: Bounded extensions of a fitted model
+  description: Compare OrthRAMP projections with independent box fits for each proposal.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 90dd245b75a7170a3188e35c12d2f7a353827bc7
+    entry_points: [methods/bounded_steps/extensions.py:rank_steps]
+assumptions:
+  - statement: Use float64 on a common whitened grid with finite bounds on every step.
+    evidence: [test]
+limitations:
+  - statement: The gains apply locally and depend on the allowed step sizes. Nonlinear refits need separate checks.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/bounded_steps/extensions.py: 2cf66299cfc228a161765b7588829d4fafe1b8acb8d47ff8369538b281e327a1
+contexts:
+  - id: cpu
+    scope: &scope Synthetic linear systems including a saturated nuisance direction and seven random extensions.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      jax: "0.10.0"
+      orthramp: "0.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/bounded_steps/test_extensions.py
+claims:
+  - id: gains
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The feasible gains agree with the analytic and exhaustively enumerated cases.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed on saturated and free directions, a refitted null, seven proposals and input checks.
+    sources: [&driver methods/bounded_steps/test_extensions.py]
+    artifacts:
+      - source: *driver
+        sha256: 05dc3256e74f1e1c1f0fabfc7b02ad06eb10267dea37b85e67850cf2a5c519e8
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check exact examples and enumerate all faces of small boxes with a gap allowance plus 1e-12.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: gains
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
