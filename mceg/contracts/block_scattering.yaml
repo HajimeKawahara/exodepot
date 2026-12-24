@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.block_scattering
+  name: Scattering across coupled channels
+  description: Recover bidirectional transmission, reflection and a boundary determinant without multiplying all transfer steps.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 86721631bea8cc396b2c97ff2d695cba62e18eab
+    entry_points: [methods/block_scattering/cascade.py:cascade]
+assumptions:
+  - statement: Use the same forward and backward channel conventions on each interface and regular elimination pivots.
+    evidence: [test]
+limitations:
+  - statement: The recursion can fail near singular partial stacks or with large growth inside one step.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/block_scattering/cascade.py: 903ad6acf64dd90c68e968608cf664a80d63460088e7f5f36e221bc816b60906
+contexts:
+  - id: cpu
+    scope: &scope Short complex transfer stacks and a long lossless barrier
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/block_scattering/test_cascade.py
+claims:
+  - id: flux
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The scattering output and determinant agree with direct short products and the long barrier limit.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed on 45 coupled stacks, a 1500-step barrier, singular elimination and invalid inputs.
+    sources: [&driver methods/block_scattering/test_cascade.py]
+    artifacts:
+      - source: *driver
+        sha256: 2aaa0ac71d08a55ed41fe06ca15e9658cca95a6c98155d304ae561ff420ab77c
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare the action on all face basis vectors and the determinant to absolute tolerance 5e-13 and check the long barrier limit.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: flux
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
