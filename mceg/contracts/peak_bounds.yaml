@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.peak_bounds
+  name: Adaptive bounds on maxima of profile families
+  description: Refine a shared grid while keeping separate lower and upper bounds for each envelope.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 4ad45aa64a23e136995d78f26a663c32b3f41510
+    entry_points: [methods/peak_bounds/hull.py:peak_bounds]
+assumptions:
+  - statement: Use a lower bound on each axial second derivative of each smooth member and valid corner brackets.
+    evidence: [test]
+limitations:
+  - statement: The geometry and curvature bounds must be justified for each application.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/peak_bounds/hull.py: cb90d2a1233f7ccb13e29e7172c60a5e8be0cca0cfeadfed30ef305906807901
+contexts:
+  - id: cpu
+    scope: &scope Synthetic bilinear functions and peaks on two rectangular domains
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/peak_bounds/test_hull.py
+claims:
+  - id: maxima
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The bounds enclose the exact maxima on the tested meshes.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed including tied peaks with uncertain values, an interior extremum, bilinear equality and invalid inputs.
+    sources: [&driver methods/peak_bounds/test_hull.py]
+    artifacts:
+      - source: *driver
+        sha256: 40d6bc358f7b6a5c3682551276487d34ea6992c60b25e9ecac93e260b5719c3d
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare against analytic maxima and require a final width below 0.00015 for both masked cases.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: maxima
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
