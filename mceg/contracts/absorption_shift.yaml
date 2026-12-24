@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.absorption_shift
+  name: Absorption under a quadratic shift budget
+  description: Bound changes in a signed absorption measurement from arbitrary shifts of fixed layers.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/ExoDepot
+    revision: db3d664e090ac8f90ec06be6f998deb599b38cf5
+    entry_points: [methods/absorption_shift/shift.py:shift_efficiency, methods/absorption_shift/shift.py:absorption_bound]
+assumptions:
+  - statement: Sample square roots of optical depths linearly on a uniform grid with zero extension and positive cost per squared velocity.
+    evidence: [test]
+limitations:
+  - statement: Emission, line shape changes and spectral truncation errors are outside this bound.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic spectra only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/absorption_shift/shift.py: c20136703fe16b6f799884f050a58b3507b445c8c394c0beb71e22d45a8f4104
+contexts:
+  - id: cpu
+    scope: &scope Synthetic shifted layers, signed weights, cost scaling and a two-sample saturation example
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/absorption_shift/test_shift.py
+claims:
+  - id: budget
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The bound covers the sampled translations and matches the analytic two-sample relaxation.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including 100 translated mixtures, the plateau, scaling and invalid inputs.
+    sources: [&driver methods/absorption_shift/test_shift.py]
+    artifacts:
+      - source: *driver
+        sha256: 27c5d0dfb88617fd6a292abc77fb74f172ab6421392a41107b38f084e859fefa
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check translated spectra with absolute slack 1e-10 and the two-sample calculation to relative tolerance 1e-7.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: budget
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
