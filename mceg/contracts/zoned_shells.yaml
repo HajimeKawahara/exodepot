@@ -5,7 +5,7 @@ model:
   description: Partition ray paths in flight order using cones and zone-specific radial boundaries.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 4cf6e7c776e8017de0ef88248f3dab4e662e6edb
+    revision: a72158a8d01a95334770f84b1850d3d6b86215e9
     entry_points: [methods/zoned_shells/paths.py:zoned_shell_paths]
 assumptions:
   - statement: Straight rays cross piecewise radial grids above one opaque core.
@@ -19,7 +19,7 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/zoned_shells/paths.py: 304f16082a9d835054f94d3f03dc73d35b00f8879fbd9ddf6e397ca694584fe7
+      methods/zoned_shells/paths.py: 2f1dfd5acb78494332a804a524c53bb86b7b42cea1dccac5b5497ff406929853
 contexts:
   - id: cpu
     scope: &scope Rays inside and outside a core with zero to two conical boundaries on synthetic radial grids
@@ -27,13 +27,16 @@ contexts:
       python: "3.12.2"
       numpy: "2.1.0"
       pytest: "8.3.3"
-      rerun: python -m pytest -q methods/zoned_shells/test_paths.py
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      exojax_revision: "f034fc9024267261d75c6d11c503eafc3c9f0280"
+      rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/zoned_shells/test_paths.py
 claims:
   - id: lengths
-    revision: '1'
+    revision: '2'
     kind: numerical_verification
     scope: *scope
-    statement: The examples reproduce analytic lengths and zone order, oblique quadrature and axis reversal.
+    statement: The examples reproduce analytic lengths and zone order, oblique quadrature and axis reversal. ExoJAX and NumPy give matching layer totals.
 evidence:
   - id: test
     kind: numerical_test
@@ -41,26 +44,26 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Seven tests passed including unequal tops, two crossings, the linear limit and empty zones.
+    summary: &result Eight tests passed including independent comparison of the ExoJAX and NumPy paths at 84 impacts.
     sources: [&driver methods/zoned_shells/test_paths.py]
     artifacts:
       - source: *driver
-        sha256: bdd2e0d96e56bc47053c35dd643c842f34545bb2623bffa791becda0dbbc45c8
+        sha256: eebdddddf70b70cc4d8adacdffc63552a1be8d77575ebdc26253f958790ca77f
     provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
     reviews:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &check Compare ordered layers and analytic chord lengths and use midpoint counts with step 1e-4 and tolerance 3e-4.
+        method: &check Compare ordered layers and analytic chord lengths to midpoint counts within 3e-4. Check ExoJAX layer totals within 2e-14.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: lengths
-    claim_revision: '1'
+    claim_revision: '2'
     subject: code
     context: cpu
-    method: {id: reference, revision: '1', description: *check}
+    method: {id: reference, revision: '2', description: *check}
     evidence: [test]
     status: supported
     reasons: [*result]
