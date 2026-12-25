@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.paired_prediction
+  name: Paired posterior predictive scores
+  description: Estimate log density contrasts and their Monte Carlo errors on common chains.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 9f3ebe337a52a8aa9e4a09c3165a3da332605463
+    entry_points: [methods/paired_prediction/prediction.py:paired_prediction]
+assumptions:
+  - statement: Use the same training posterior and conditionally independent test blocks for each alternative.
+    evidence: [test]
+limitations:
+  - statement: Convergence and batch independence require separate checks. Synthetic cases do not calibrate coverage.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/paired_prediction/prediction.py: f02a1a3b7dcbe6e47ef4d4c51c2704386ec647d1d670cac7c3e3e6d51c33de34
+      methods/shared_evidence/integrals.py: ecf6b52f196c9a8f70cb280546b8df2a50ee8c8d2a98b6dcb949d79204286a27
+contexts:
+  - id: cpu
+    scope: &scope Synthetic likelihoods with paired draws, shifted logs and zero probability
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/paired_prediction/test_prediction.py
+claims:
+  - id: paired
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The joint density ratios and batch estimates agree with direct products and covariance propagation.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed including shared shifts, pairing, finite support and input validation.
+    sources: [&driver methods/paired_prediction/test_prediction.py]
+    artifacts:
+      - source: *driver
+        sha256: 2f44ac7dcfd04f02600659ae1630a08cd0cc49563e720b4fff4694b931d74dbd
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare the batch standard error with the direct gradient and covariance formula within 1e-12.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: paired
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
