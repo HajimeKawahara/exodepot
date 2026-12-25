@@ -1,0 +1,86 @@
+"""Analytic and independent midpoint checks for straight rays through cones."""
+
+import numpy as np
+import pytest
+
+from paths import zoned_shell_paths
+
+
+def totals(path, n):
+    return np.stack([np.bincount(k, w, minlength=n) for k, w in zip(path.layer, path.length)])
+
+
+def test_core_limb_and_exterior():
+    rays = zoned_shell_paths([[2.0, 3.0, 5.0]], [], [0.0, 2.0, 3.0, 5.0, 7.0], 0.0, 1.0)
+    a, b = np.sqrt(5), np.sqrt(21)
+    np.testing.assert_allclose(
+        totals(rays, 2), [[1, 2], [2 * a, 2 * (b - a)], [0, 8], [0, 0], [0, 0]]
+    )
+    assert rays.surface_cosine[0] == 1.0
+    assert np.isnan(rays.surface_cosine[1:]).all()
+    outside = zoned_shell_paths([[2.0, 3.0]], [], [4.0], 0.0, 0.0)
+    assert outside.length.sum() == 0.0
+
+
+def test_zones_have_independent_tops_and_shells():
+    edges = [[1.0, np.sqrt(80)], [1.0, np.sqrt(17), 5.0], [1.0, np.sqrt(52)]]
+    rays = zoned_shell_paths(edges, [-0.6, 0.6], [4.0, 4.0], 0.0, [1.0, -1.0])
+    np.testing.assert_allclose(totals(rays, 4), [[5, 2, 4, 3]] * 2)
+    # Layer label changes must appear in the correct order on both rays.
+    for i in range(2):
+        labels = rays.layer[i, rays.length[i] > 1e-12]
+        seq = labels[np.r_[True, np.diff(labels) != 0]]
+        np.testing.assert_array_equal(seq, [0, 2, 1, 2, 3][:: 1 - 2 * i])
+
+
+def test_two_cone_crossings_and_parallel_generator():
+    r = [1.0, np.sqrt(34.0)]
+    # At b=3, mu=3/sqrt(9+z^2) crosses 0.6 at -4 and 4.
+    # For p=d=0.6 the quadratic is linear and the crossing is at 4.
+    rays = zoned_shell_paths([r, r], [0.6], [3.0, 3.0], [3.0, 0.6], [0.0, 0.6])
+    np.testing.assert_allclose(totals(rays, 2), [[2.0, 8.0], [9.0, 1.0]])
+
+
+def test_plane_and_empty_zone():
+    rays = zoned_shell_paths([[1.0], [1.0, 4.0]], [0.0], [0.0, 0.0, 2.0], 0.0, [1.0, -1.0, 1.0])
+    np.testing.assert_allclose(totals(rays, 1).ravel(), [3.0, 0.0, np.sqrt(12.0)])
+
+
+def test_oblique_rays_against_midpoint_integration():
+    b = np.array([0.2, 0.9, 1.25, 1.55])
+    d = 0.53
+    p = b * np.array([0.2, -0.5, 0.4, -0.7])
+    edges = [[1.0, 1.4, 2.1], [1.0, 1.7], [1.0, 1.5, 2.3]]
+    rays = zoned_shell_paths(edges, [-0.45, 0.12], b, p, d)
+    step = 1e-4
+    z = np.arange(-23000, 23000) * step + step / 2
+    for row, (q, v) in enumerate(zip(b, p)):
+        r = np.hypot(q, z)
+        mu = (v + d * z) / r
+        visible = (q >= 1.0) | (z > 0)
+        reference = []
+        for lo, hi, rad in zip([-1.0, -0.45, 0.12], [-0.45, 0.12, 1.0], edges):
+            mask = visible & (mu >= lo) & (mu < hi)
+            reference.extend(step * np.histogram(r[mask], rad)[0])
+        np.testing.assert_allclose(totals(rays, 5)[row], reference, atol=3 * step)
+
+
+def test_invalid_geometry():
+    with pytest.raises(ValueError):
+        zoned_shell_paths([[1.0, 2.0], [0.9, 2.0]], [0.0], [1.0], 0.0, 1.0)
+    with pytest.raises(ValueError):
+        zoned_shell_paths([[1.0, 2.0]], [], [1.0], 0.1, 1.0)
+
+
+def test_phase_reflection_and_scaling():
+    b = np.linspace(0.1, 2.1, 35)
+    p = b * np.cos(np.arange(len(b))) * 0.8
+    edges = [[1.0, 1.01, 1.5], [1.0, 1.6], [1.0, 1.4, 2.0]]
+    a = zoned_shell_paths(edges, [-0.42, 0.2], b, p, 0.5)
+    # Flipping the axis also reverses the zone list and negates the cuts.
+    f = 8.0
+    other = zoned_shell_paths(
+        [np.array(r) * f for r in edges[::-1]], [-0.2, 0.42], f * b, -f * p, -0.5
+    )
+    np.testing.assert_allclose(totals(a, 5), totals(other, 5)[:, [3, 4, 2, 0, 1]] / f, atol=1e-13)
+    np.testing.assert_allclose(a.surface_cosine, -other.surface_cosine, equal_nan=True)
