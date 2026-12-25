@@ -5,7 +5,7 @@ model:
   description: Integrate a conditional normal interval over one Gaussian marginal.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: d7beef5a71af665cc3efa22c604dcd15d762efd1
+    revision: 6139504da354e8fec5e8c4d2a1e6a57c853f8063
     entry_points: [methods/gaussian_rectangle/rectangle.py:log_mass]
 assumptions:
   - statement: Use finite bounds and a shared symmetric positive definite covariance.
@@ -19,10 +19,10 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/gaussian_rectangle/rectangle.py: 3942ddc0dfe538d28fc5afec292daa3214079e6d83b22f25afe5ff7603383cc2
+      methods/gaussian_rectangle/rectangle.py: b20e5b3b4f1db496763fbed666ff2e148ca77a165e4d00f0269ef03ca03b0e23
 contexts:
   - id: cpu
-    scope: &scope Independent and correlated synthetic normals with two finite bounds per coordinate
+    scope: &scope Independent and correlated synthetic normals in finite boxes including widths down to 1e-18
     settings:
       python: "3.12.2"
       numpy: "2.1.0"
@@ -31,10 +31,10 @@ contexts:
       rerun: python -m pytest -q methods/gaussian_rectangle/test_rectangle.py
 claims:
   - id: mass
-    revision: '1'
+    revision: '2'
     kind: numerical_verification
     scope: *scope
-    statement: Log masses match the independent normal reference, the quadrant identity and a separate adaptive integral.
+    statement: Log masses agree with normal interval products, the quadrant identity and adaptive integrals including thin correlated tails.
 evidence:
   - id: test
     kind: numerical_test
@@ -42,26 +42,26 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result All six tests pass. Tail log errors stay below 3e-11 in the independent example.
+    summary: &result All ten tests pass. Absolute log errors are below 2e-14 for centered thin boxes and 2e-12 for thin boxes with correlation 0.6 and means up to 40 standard deviations.
     sources: [&driver methods/gaussian_rectangle/test_rectangle.py]
     artifacts:
       - source: *driver
-        sha256: 70537ebe348e78ed4d15dc3182e26e8debddc4f5983207b37f5f60d21b63faff
+        sha256: e35da8892525fa7daeda6f6e993f8137e83a007d5591fbc0b8461d983c697d8c
     provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
     reviews:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &check Compare orders and axes, independent log CDF differences, analytic quadrants and adaptive integration. Check invalid inputs.
+        method: &check Compare both axes with erf products, log CDF differences, analytic quadrants and scaled adaptive integration. Check orders and invalid inputs.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: mass
-    claim_revision: '1'
+    claim_revision: '2'
     subject: code
     context: cpu
-    method: {id: reference, revision: '1', description: *check}
+    method: {id: reference, revision: '2', description: *check}
     evidence: [test]
     status: supported
     reasons: [*result]

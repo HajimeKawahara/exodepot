@@ -134,6 +134,8 @@ and compared two ways of finding spectral contrasts.
 The [second Cleanup](cleanup/2026-12-25.md) extended the absorption
 bound to unequal costs, checked spectral conditioning against OrthRAMP
 and linked periodic rate responses to stationary populations.
+The [third Cleanup](cleanup/2026-12-25-intervals.md) recovered the probability
+of thin Gaussian rectangles and compared two stellar contamination bounds.
 
 ## Sharing with ExoFamily and OrthRAMP
 
