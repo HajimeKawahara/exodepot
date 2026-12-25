@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.gaussian_rectangle
+  name: Gaussian rectangle probability
+  description: Integrate a conditional normal interval over one Gaussian marginal.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: d7beef5a71af665cc3efa22c604dcd15d762efd1
+    entry_points: [methods/gaussian_rectangle/rectangle.py:log_mass]
+assumptions:
+  - statement: Use finite bounds and a shared symmetric positive definite covariance.
+    evidence: [test]
+limitations:
+  - statement: The fixed rule can miss a narrow peak or poorly resolved tails.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/gaussian_rectangle/rectangle.py: 3942ddc0dfe538d28fc5afec292daa3214079e6d83b22f25afe5ff7603383cc2
+contexts:
+  - id: cpu
+    scope: &scope Independent and correlated synthetic normals with two finite bounds per coordinate
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/gaussian_rectangle/test_rectangle.py
+claims:
+  - id: mass
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Log masses match the independent normal reference, the quadrant identity and a separate adaptive integral.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result All six tests pass. Tail log errors stay below 3e-11 in the independent example.
+    sources: [&driver methods/gaussian_rectangle/test_rectangle.py]
+    artifacts:
+      - source: *driver
+        sha256: 70537ebe348e78ed4d15dc3182e26e8debddc4f5983207b37f5f60d21b63faff
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare orders and axes, independent log CDF differences, analytic quadrants and adaptive integration. Check invalid inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: mass
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
