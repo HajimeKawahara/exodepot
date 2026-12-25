@@ -1,0 +1,77 @@
+schema_version: '0.6'
+model:
+  id: exodepot.deleted_blocks
+  name: Gaussian block deletion
+  description: Reuse a fixed OrthRAMP projection across withheld subsets.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: cfc12970f14744402777e80438fe5d9f938f64f1
+    entry_points: [methods/deleted_blocks/deletion.py:deleted_blocks]
+assumptions:
+  - statement: Fixed covariance and linear mean with free coefficients.
+    evidence: [test]
+limitations:
+  - statement: A deletion may lose an identifiable direction and is then rejected.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: No test of nonlinear fits, fitted noise parameters or selection effects.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/deleted_blocks/deletion.py: 369ec834939d9b88692019b0b105e58681e7dbb2e3f1766c1dbcd5f913f8b705
+contexts:
+  - id: cpu
+    scope: &scope Six deletions in 12-row fixtures with diagonal and correlated Gaussian errors
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      jax: "0.10.0"
+      orthramp: "06f7e35a13b3f20ff9e7bfb72bbff5462ccb55d1"
+      rerun: "JAX_PLATFORMS=cpu JAX_ENABLE_X64=true python -m pytest -q methods/deleted_blocks/test_deletion.py"
+claims:
+  - id: refit
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Prediction errors, covariance, squared distance and log density agree with explicit refits at rtol and atol 2e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 9 tests passed, including all six comparisons and rejection of rank loss.
+    sources: [&driver methods/deleted_blocks/test_deletion.py]
+    artifacts:
+      - source: *driver
+        sha256: ab3d0e60b72b71e9ad1e51efbcbcdd7244670abcc971f360d11231fc07121668
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the synthetic reference fits and ran the test file on CPU with x64.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Fit coefficients on each complement and condition the Gaussian noise directly.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: refit
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
