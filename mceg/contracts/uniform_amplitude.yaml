@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.uniform_amplitude
+  name: Uniform amplitude in a Gaussian likelihood
+  description: Average likelihood ratios over a bounded scalar coefficient.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: c3e925a30b90b707e060c87c3d156e7aa4d61512
+    entry_points: [methods/uniform_amplitude/amplitude.py:log_average]
+assumptions:
+  - statement: Use projected scores and nonnegative squared norms with noise independent of the coefficient.
+    evidence: [test]
+limitations:
+  - statement: The tests cover float64 synthetic inputs and finite intervals. Template-dependent normalizations are separate.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/uniform_amplitude/amplitude.py: 6133c9b1579df109313f1079aa4d078daed36aee0164df2317369331f95e7d09
+contexts:
+  - id: cpu
+    scope: &scope Broadcastable Gaussian scores, squared norms and intervals with representable products
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/uniform_amplitude/test_amplitude.py
+claims:
+  - id: method
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The bounded amplitude integral agrees with direct integration on the tested grid.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Six tests passed including 320 adaptive integrals with absolute log error below 1e-11, tail and zero limits, changes of units and invalid inputs.
+    sources: [&driver methods/uniform_amplitude/test_amplitude.py]
+    artifacts:
+      - source: *driver
+        sha256: 7fdda1f6f157b67097f54c92dba8643ba7ce46a775f9d4238594fb8aa348f2bc
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Use independent quadrature scaled at the maximum, analytic limits, endpoint reversal and rescaling.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: method
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
