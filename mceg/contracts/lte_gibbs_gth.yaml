@@ -1,0 +1,85 @@
+schema_version: '0.6'
+model:
+  id: exodepot.lte_gibbs_gth
+  name: Gibbs minimization and GTH in the LTE limit
+  description: Split one ideal-gas species into levels and compare their mole fractions with stationary rate balance.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 2d86adc4c050033d3ca6ee8a005e2b6c3264824e
+    entry_points:
+      - methods/lte_gibbs_gth/levels.py:split_levels
+      - methods/differentiable_gth/gth.py:populations
+assumptions:
+  - statement: Normalized Boltzmann weights and identical element and charge columns preserve the parent thermochemistry.
+    evidence: [test]
+  - statement: GTH receives the original species total and closed irreducible rates in detailed balance throughout the temperature range.
+    evidence: [test]
+limitations:
+  - statement: Merging the levels recovered all 537 mole fractions within 1e-13 absolute. At 3500 K the relative change for trace F10S2 reached 2.64e-8.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic levels and rates. Physical excitation of Na remains untested.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/lte_gibbs_gth/levels.py: 1e6bd52050dd28b46f66379f827bec310931c12c24ec21f164e1633c65b15816
+      methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
+contexts:
+  - id: cpu
+    scope: &scope Three levels of A in equilibrium with A2 at 2000 K and two levels of Na in curated-gas-v3 at 1800, 2500 and 3500 K, all at 1 bar
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      exogibbs_revision: "44bfcdd3615a1c5e9fe4ca7aee649b066f46eb51"
+      precision: float64
+      epsilon_crit: "1e-13"
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q -s methods/lte_gibbs_gth/test_levels.py"
+claims:
+  - id: levels
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Gibbs and GTH level mole fractions and their temperature derivatives at fixed pressure and elemental totals each agree with the LTE reference within 1e-11 relative.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed without skips. Omitting normalization shifted the atomic fraction. Removing incident radiation lowered the upper Na fraction.
+    sources: [&driver methods/lte_gibbs_gth/test_levels.py]
+    artifacts:
+      - source: *driver
+        sha256: a1ad8f65cddb6410c2e0be995e2558353e07f7e1d287c7de8eae9e6389719313
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected both solvers and ran the tests, the README example and six GTH regression tests on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with analytic dimer mass action and its derivative. For Na use the unsplit gas abundance times the two-level Boltzmann fractions and differentiate the product.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: levels
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
