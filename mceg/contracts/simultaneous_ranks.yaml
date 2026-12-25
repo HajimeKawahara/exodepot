@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.simultaneous_ranks
+  name: Simultaneous Monte Carlo rank checks
+  description: Combine dependent diagnostics of different scales using inclusive extreme ranks.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 52fb98f6742a56524e18b5c779f2f53fb4c330ae
+    entry_points: [methods/simultaneous_ranks/ranks.py:simultaneous]
+assumptions:
+  - statement: All rows are jointly exchangeable under the full null. Diagnostic choices are fixed.
+    evidence: [test]
+limitations:
+  - statement: Conservative ties. Global calibration only. No distribution or fitted-model simulation is provided.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Exchangeability must be checked for every use. Model selection can invalidate it.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/simultaneous_ranks/ranks.py: defcd10c43d0aaaa2a36b0cc71f45f76ba4a764b876253e42a2249d24b7a6294
+contexts:
+  - id: cpu
+    scope: &scope Every binary three by two score matrix with a uniformly chosen measured row and two specified sets of tails
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/simultaneous_ranks/test_ranks.py"
+claims:
+  - id: size
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: For k from 0 through 3 at most k row choices give a global tail at or below k divided by three.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Nine tests passed including enumeration, mixed tails and duplicate columns.
+    sources: [&driver methods/simultaneous_ranks/test_ranks.py]
+    artifacts:
+      - source: *driver
+        sha256: 609628d7ccd3e11a0705410e5ec6b19f9eaa277fa7440548cc2c22b12cca1469
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: An earlier doubling rule for tied two-sided scores could make a marginal tail exceed its adjustment. Ranking the smaller inclusive count corrects this.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Enumerate binary tables and take each row in turn as the observation.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: size
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
