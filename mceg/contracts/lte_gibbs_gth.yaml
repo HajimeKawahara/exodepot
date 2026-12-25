@@ -5,7 +5,7 @@ model:
   description: Split one ideal-gas species into levels and compare their mole fractions with stationary rate balance.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 2d86adc4c050033d3ca6ee8a005e2b6c3264824e
+    revision: 0e30128f09f6b4f6bcf8158576671fbc60bdfa48
     entry_points:
       - methods/lte_gibbs_gth/levels.py:split_levels
       - methods/differentiable_gth/gth.py:populations
@@ -27,7 +27,7 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/lte_gibbs_gth/levels.py: 1e6bd52050dd28b46f66379f827bec310931c12c24ec21f164e1633c65b15816
+      methods/lte_gibbs_gth/levels.py: 2ce227417c462428aa201e232f0444d4f738979264dd73736b436d41dec16ff6
       methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
 contexts:
   - id: cpu
@@ -39,7 +39,7 @@ contexts:
       pytest: "8.3.3"
       jax: "0.10.0"
       jaxlib: "0.10.0"
-      exogibbs_revision: "44bfcdd3615a1c5e9fe4ca7aee649b066f46eb51"
+      exogibbs_revision: "f839b668bf4bc00614a13ed17f2c871f98b47e51"
       precision: float64
       epsilon_crit: "1e-13"
       rerun: "JAX_PLATFORMS=cpu python -m pytest -q -s methods/lte_gibbs_gth/test_levels.py"
@@ -56,11 +56,11 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Three tests passed without skips. Omitting normalization shifted the atomic fraction. Removing incident radiation lowered the upper Na fraction.
+    summary: &result Three tests passed with the merged ExoGibbs level potentials. Omitting normalization shifted the atomic fraction. Removing incident radiation lowered the upper Na fraction.
     sources: [&driver methods/lte_gibbs_gth/test_levels.py]
     artifacts:
       - source: *driver
-        sha256: a1ad8f65cddb6410c2e0be995e2558353e07f7e1d287c7de8eae9e6389719313
+        sha256: 7f36f95cddb4701c97abdbb8278487168a1d3368301b762c4a4ae12b506a8ede
     provenance:
       role: primary
       location: *driver
