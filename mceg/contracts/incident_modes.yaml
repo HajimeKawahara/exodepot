@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.incident_modes
+  name: Incident modes with minimum energy
+  description: Constrain complex field moments while minimizing an energy defined by weighted samples.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 099228d13706a0090030418bc02c2dfc693f69cd
+    entry_points: [methods/incident_modes/incident.py:launch]
+assumptions:
+  - statement: Use a full-column-rank sample matrix and independent complex moment rows in an incident subspace.
+    evidence: [test]
+limitations:
+  - statement: The incident moments specify neither reflection nor the origin of the excitation.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/incident_modes/incident.py: 8a58ecb775df17ceeca3df72cc7d463af03e5cb0cc3ecfaff46e14c6fc01ab5d
+contexts:
+  - id: cpu
+    scope: &scope A two-channel example and a synthetic seven-mode complex basis under a unitary mixing and rescaling
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/incident_modes/test_incident.py
+claims:
+  - id: launch
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Computed fields agree with the analytic example and an independent null space solve. Changing the mode basis preserves the optimal samples.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests pass including a basis spanning eighteen decades of normalization.
+    sources: [&driver methods/incident_modes/test_incident.py]
+    artifacts:
+      - source: *driver
+        sha256: 97af0b0495aa82bc46cc38efa205e83c4f025437ac88abc94114ea968116eda2
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare to an analytic solution, affine projection, fixed responses and mixed modes within 1e-12. Reject invalid or rank-deficient inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: launch
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
