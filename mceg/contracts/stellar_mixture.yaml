@@ -1,0 +1,74 @@
+schema_version: '0.6'
+model:
+  id: exodepot.stellar_mixture
+  name: Signed contrasts with stellar mixtures
+  description: Bound a transit depth statistic over independent chord and disk mixtures.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 4bec4412c9b87ebd02fadee44499d0dc9aa81423
+    entry_points: [methods/stellar_mixture/mixture.py:support]
+assumptions:
+  - statement: Positive disk, nonnegative chord, independent convex combinations of fixed spectra.
+    evidence: [test]
+limitations:
+  - statement: Spectral changes can make the upper bound loose. There is no rounding error enclosure.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Does not establish actual photospheric temperatures or active area limits.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/stellar_mixture/mixture.py: 7c95360845c60701d9cee249ab148e8c6f55e4e55c73d5e3d91c753a7a9d0473
+contexts:
+  - id: cpu
+    scope: &scope Grey, analytic interior and 20 signed synthetic simplex cases
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/stellar_mixture/test_mixture.py"
+claims:
+  - id: bound
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Both analytic limits agree, witness values reproduce and no grid score exceeds the upper bound by more than 1e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed, including 5151 disk mixtures per chord vertex and signed case.
+    sources: [&driver methods/stellar_mixture/test_mixture.py]
+    artifacts:
+      - source: *driver
+        sha256: 4e7ce2cfe119be4933629748601a914148c677d19d26d691194d8cf1c713141c
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected and ran the synthetic checks. Finite sampling is a numerical check only.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Directly evaluate the original ratios on a simplex lattice and at the returned weights.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: bound
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
