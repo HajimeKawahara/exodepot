@@ -1,5 +1,34 @@
 # Distillation of spherical shell paths
 
+[ExoJAX PR #862](https://github.com/HajimeKawahara/exojax/pull/862) merged
+`exojax.rt.spherical_shell_paths` into [develop](https://github.com/HajimeKawahara/exojax/commit/f034fc9024267261d75c6d11c503eafc3c9f0280).
+The [earlier proposal](https://github.com/HajimeKawahara/exojax/pull/861)
+also included transfer and was closed without merging. Emission needs
+the order of the visits. For transit absorption the existing chord matrices
+give the total distance per layer after scaling by layer thickness.
+Ray weights, transfer and physical closures remain with the caller.
+
+## Merge check
+
+With [exodepot at 40e78c2](https://github.com/HajimeKawahara/exodepot/tree/40e78c2e03f1d87c594e59a91755c83dff0cfdae)
+and the merge above, all seven ExoJAX chord and path tests passed on CPU
+with JAX 0.10.0. Repeating the comparison below gave the same error bounds
+and all 17 tests passed with the merged function. In the uniform sphere,
+four nodes still missed by 9.88e−5 at depth 10. Both 64-node errors were
+below 4.4e−14. Energy conservation alone cannot select an angular grid.
+
+The [zoned solver](../../zoned_shells/) gave the same ordered lengths
+(float64, relative tolerance 1e−14) and core hits with one zone, radii
+`[2, 4, 5]` and impacts `[0, 2, 3, 4, 5, 6]`. Reverse the edge order and
+layer numbering for ExoJAX, drop zero lengths and combine consecutive
+visits to the same layer. Conical boundaries remain specific to the zoned solver.
+
+ExoJAX v2.6.1 lacks this function. Keep the local JAX implementation until
+a release includes it. Repeat these checks against that release before
+switching imports and keep earlier evidence pinned to its tested code.
+
+## Pre-merge comparison
+
 Compared the [exodepot geometry](https://github.com/HajimeKawahara/exodepot/blob/2cf8b4ae04172d2e7955c807686a2689479a13d1/methods/spherical_shell_transfer/spherical.py)
 with the [proposed ExoJAX geometry](https://github.com/HajimeKawahara/exojax/blob/d43ee0d1f66c9bb77fddb84f9cc98823e7a41dc9/src/exojax/rt/chord.py)
 on CPU with JAX 0.10.0. A thin shell exposed cancellation in the difference

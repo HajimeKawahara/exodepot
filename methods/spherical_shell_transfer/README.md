@@ -36,6 +36,22 @@ The shaded area divided by 8 gives the forward mean $1-e^{-1}$. The
 reverse ray is dark, so averaging both directions halves this value.
 One chord samples only part of the shell.
 
+## Using ExoJAX paths
+
+[ExoJAX PR #862](https://github.com/HajimeKawahara/exojax/pull/862) added the
+geometry to `develop`. With the [merged version](https://github.com/HajimeKawahara/exojax/tree/f034fc9024267261d75c6d11c503eafc3c9f0280),
+replace the import from `spherical` above with
+
+```python
+from exojax.rt import spherical_shell_paths
+from spherical import spherical_shell_transfer
+```
+
+The solver accepts these paths directly. For thin shells, the ExoJAX
+formula avoids subtracting nearly equal lengths. See the
+[Distillation record](uses/distillation.md) for the comparison.
+ExoJAX v2.6.1 lacks this function. The original example runs on JAX alone.
+
 ## Geometry, coefficients and weights
 
 - Supply descending outer-to-inner radii and nonnegative impact parameters

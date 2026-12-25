@@ -18,6 +18,10 @@ radiation that the gas encounters on the way.
 Two calculations agreed to machine precision while both missed the target
 accuracy. Comparing them with an analytic integral revealed the error.
 
+**First Distillation** · [Ordered paths through spherical shells](methods/spherical_shell_transfer/uses/distillation.md).
+[ExoJAX PR #862](https://github.com/HajimeKawahara/exojax/pull/862) added the
+ray geometry to ExoJAX. The transfer solver and angular weights stay here.
+
 ## Starting points for NLTE and radiative transfer
 
 - [Coupled NLTE](methods/nlte_shells) uses [GTH populations](methods/differentiable_gth)
@@ -112,8 +116,7 @@ Older entries without a record remain searchable.
 
 The [first reuse record](methods/spherical_shell_transfer/uses/uniform_sphere.yaml)
 preserves the failed and successful checks separately. Its text is searchable
-without an MCEG installation. The [proposal](methods/spherical_shell_transfer/UPSTREAM.md)
-identifies what would still need testing before wider use.
+without an MCEG installation.
 
 ## Cleanup
 
@@ -143,10 +146,15 @@ Methods can use ExoJAX, ExoGibbs, ExoEOS, OrthRAMP or other libraries. Those
 libraries must stay independent of exodepot. Each entry evolves on its
 own. No upstream fork or coordinated release is needed.
 
-When a useful part could serve several studies, an agent can write
-`UPSTREAM.md` in that entry. The candidate list shows these arguments.
-It neither ranks scientific credibility nor triggers a transfer. Any
-future adoption is a separate decision in the target project.
+**Distillation** moves the smallest useful part of a method into a library
+with a worked example and a check against a known result. An agent can
+describe a proposal in `UPSTREAM.md`. The candidate list shows these
+proposals without ranking their evidence. The target project decides
+whether to adopt each one.
+
+After a merge, move the accepted proposal into `uses/distillation.md`.
+Link the merged code, record the checks and say what stays here.
+Keep `UPSTREAM.md` for open proposals so `--candidates` stays current.
 
 The design takes a cue from Rich Sutton's
 [The Bitter Lesson](https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf).
