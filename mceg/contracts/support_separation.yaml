@@ -1,0 +1,77 @@
+schema_version: '0.6'
+model:
+  id: exodepot.support_separation
+  name: Linear separation with signed support bounds
+  description: Challenge the best direction with feasible points and upper bounds over two complete families.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: b371f0b71e2d406392e040ccee8f761aa0085155
+    entry_points: [methods/support_separation/gap.py:search]
+assumptions:
+  - statement: Feasible seeds, correct support bounds and witnesses, common whitened channel coordinates.
+    evidence: [test]
+limitations:
+  - statement: A loose support bound can leave the optimal linear gap unresolved. Floating point errors are not enclosed.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: No claim that a stellar model or a noise assumption is realistic.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/support_separation/gap.py: e4b1171ee0adfa70d37c2c492d205d45d9092f00ed36c740713ff12e57a2a6ad
+      methods/spectral_separation/separation.py: 1436f20cdf6f20e666d08029064a921545b94edf7952940cca05926464f085a1
+      methods/stellar_mixture/mixture.py: 7c95360845c60701d9cee249ab148e8c6f55e4e55c73d5e3d91c753a7a9d0473
+contexts:
+  - id: cpu
+    scope: &scope Twelve signed ball gaps and analytic finite, grey and overlap cases
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/support_separation"
+claims:
+  - id: intervals
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Bounds agree with the analytic cases to 1e-5 with tight support. Early exit and loose support widen the interval in the tested examples.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Seven tests passed and ten dependency tests also passed.
+    sources: [&driver methods/support_separation/test_gap.py]
+    artifacts:
+      - source: *driver
+        sha256: a9d4d6d80b3d103b068e98efd848f0625a4681974adacabb749aedc1eb5c107f
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Read both supporting methods, ran their tests and reproduced the grey disk example.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Subtract radii from the distance between centers. Use independent coordinates for the rectangle and common rescaling for a grey disk.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: intervals
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
