@@ -8,7 +8,7 @@ model:
     Comparing with the analytic integral exposes the missing accuracy.
   implementation: &solver
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 7cd9d9b921bc08eacb8ffc7a4a5247794570a038
+    revision: 217fb05ff9e069fd735b67586c367ec81f89f221
     entry_points:
       - methods/spherical_shell_transfer/spherical.py:spherical_shell_paths
       - methods/spherical_shell_transfer/spherical.py:spherical_shell_transfer
@@ -28,7 +28,7 @@ subjects:
   - id: shell
     implementation: *solver
     selected_files:
-      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+      methods/spherical_shell_transfer/spherical.py: d21f7825e3cb48e1754e6ca671282296426b35cb5f2bdb63ccfe007d86cf49c9
 contexts:
   - id: coarse
     scope: Four Gauss-Legendre nodes in the direction cosine
@@ -37,9 +37,10 @@ contexts:
       <<: &environment
         radial_depths: "0, 0.1, 1, 10, 100"
         python: "3.12.2"
-        jax: "0.12.2"
-        jaxlib: "0.12.2"
-        numpy: "2.5.5"
+        jax: "0.10.0"
+        jaxlib: "0.10.0"
+        numpy: "2.1.0"
+        exojax_revision: "f034fc9024267261d75c6d11c503eafc3c9f0280"
         backend: cpu
         precision: float64
   - id: fine
@@ -58,7 +59,7 @@ evidence:
     subject: shell
     context: coarse
     scope: The coarse diagnostic in the completed run
-    summary: Both errors reached 9.87977e-5 at depth 10. The estimates differed by at most 2.23e-16.
+    summary: Both errors reached 9.87977e-5 at depth 10. The maximum difference between estimates was 2.22e-16.
     sources: &sources [methods/spherical_shell_transfer/escape_fraction.py]
     provenance: &run
       role: primary
@@ -76,7 +77,7 @@ evidence:
     subject: shell
     context: fine
     scope: The refined quadrature in the same run
-    summary: Maximum errors were 4.31e-14 for the surface and 4.39e-14 for volume balance. At unit depth the escaped fraction was 0.527252193641.
+    summary: Maximum errors were 4.40e-14 for the surface and 4.39e-14 for volume balance. At unit depth the escaped fraction was 0.527252193641.
     sources: *sources
     provenance: *run
     artifacts: *artifacts

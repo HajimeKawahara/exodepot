@@ -5,7 +5,7 @@ model:
   description: Separate positive and negative local changes of intensity from one transition, including any internal crossing.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 11eae63b91bb325273cf3bab201bcc3f280512bc
+    revision: 217fb05ff9e069fd735b67586c367ec81f89f221
     entry_points:
       - methods/line_exchange/exchange.py:line_changes
 assumptions:
@@ -25,7 +25,7 @@ subjects:
     implementation: *impl
     selected_files:
       methods/line_exchange/exchange.py: 7fb71ec2b7e0825cc140e555f9ab870d7514fc480e67c31ad0cfe8bc4c23a724
-      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+      methods/spherical_shell_transfer/spherical.py: d21f7825e3cb48e1754e6ca671282296426b35cb5f2bdb63ccfe007d86cf49c9
 contexts:
   - id: cpu
     scope: &scope "Synthetic homogeneous segments on CPU with prescribed incident intensity and two source functions"
@@ -35,6 +35,9 @@ contexts:
       pytest: "8.3.3"
       scipy: "1.17.1"
       jax: "0.10.0"
+      jaxlib: "0.10.0"
+      exojax_revision: "f034fc9024267261d75c6d11c503eafc3c9f0280"
+      backend: cpu
       rerun: "python -m pytest -q methods/line_exchange/test_exchange.py"
 claims:
   - id: exchange

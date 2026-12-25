@@ -5,7 +5,7 @@ model:
   description: Compute the shell radiation field and transfer of energy to gas.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    revision: 217fb05ff9e069fd735b67586c367ec81f89f221
     entry_points:
       - methods/spherical_scattering/scattering.py:scatter
 assumptions:
@@ -25,16 +25,17 @@ subjects:
     implementation: *impl
     selected_files:
       methods/spherical_scattering/scattering.py: ae47549a906065b1f4da9694d4b78b2a8530cba2c84e90389ea89d3b7c810133
-      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+      methods/spherical_shell_transfer/spherical.py: d21f7825e3cb48e1754e6ca671282296426b35cb5f2bdb63ccfe007d86cf49c9
 contexts:
   - id: cpu
     scope: &scope Two shells and two frequencies with and without scattering
     settings:
       python: "3.12.2"
-      numpy: "2.5.5"
-      pytest: "9.2.0"
-      jax: "0.12.2"
-      jaxlib: "0.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      exojax_revision: "f034fc9024267261d75c6d11c503eafc3c9f0280"
       backend: cpu
       rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/spherical_scattering/test_scattering.py"
 claims:

@@ -23,9 +23,21 @@ The [zoned solver](../../zoned_shells/) gave the same ordered lengths
 layer numbering for ExoJAX, drop zero lengths and combine consecutive
 visits to the same layer. Conical boundaries remain specific to the zoned solver.
 
-ExoJAX v2.6.1 lacks this function. Keep the local JAX implementation until
-a release includes it. Repeat these checks against that release before
-switching imports and keep earlier evidence pinned to its tested code.
+## Import switch
+
+The [solver](https://github.com/HajimeKawahara/exodepot/blob/217fb05ff9e069fd735b67586c367ec81f89f221/methods/spherical_shell_transfer/spherical.py)
+now imports the function and `ShellPaths` from ExoJAX. Existing imports
+from `spherical` still work. Use the [tested revision](../README.md#reproduce-the-blue-ray)
+or a later version that includes the function. ExoJAX v2.6.1 lacks it.
+
+All 22 CPU tests passed with the merged ExoJAX revision and JAX 0.10.0.
+These include the four methods below, a check that both imports return
+the same function and four line exchange tests that use the shared
+averages. The [uniform sphere](uniform_sphere.yaml) still fails the
+four-node accuracy target and passes at 64 nodes. The earlier
+[method records](https://github.com/HajimeKawahara/exodepot/tree/ca604b217371a7822699331594ef6c357ea68e8e/mceg/contracts)
+and [sphere results](https://github.com/HajimeKawahara/exodepot/blob/ca604b217371a7822699331594ef6c357ea68e8e/methods/spherical_shell_transfer/uses/uniform_sphere.yaml)
+retain the original local geometry and test revisions.
 
 ## Pre-merge comparison
 

@@ -5,7 +5,7 @@ model:
   description: Sweep straight rays in both directions and integrate shell means.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    revision: 217fb05ff9e069fd735b67586c367ec81f89f221
     entry_points:
       - methods/spherical_shell_transfer/spherical.py:spherical_shell_paths
       - methods/spherical_shell_transfer/spherical.py:spherical_shell_transfer
@@ -25,18 +25,19 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+      methods/spherical_shell_transfer/spherical.py: d21f7825e3cb48e1754e6ca671282296426b35cb5f2bdb63ccfe007d86cf49c9
 contexts:
   - id: cpu
     scope: &scope Two-way spectral balance and transparent-segment limits
     settings:
       python: "3.12.2"
-      numpy: "2.5.5"
-      pytest: "9.2.0"
-      jax: "0.12.2"
-      jaxlib: "0.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      exojax_revision: "f034fc9024267261d75c6d11c503eafc3c9f0280"
       backend: cpu
-      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/spherical_shell_transfer/test_spherical.py -k 'not exojax'"
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/spherical_shell_transfer/test_spherical.py"
 claims:
   - id: budget
     revision: '1'
@@ -50,11 +51,11 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result 7 passed, 2 deselected. Energy balance passes. Angular quadrature accuracy requires an independent check.
+    summary: &result 10 passed with ExoJAX paths. Energy balance passes. Angular quadrature accuracy requires an independent check.
     sources: [&driver methods/spherical_shell_transfer/test_spherical.py]
     artifacts:
       - source: *driver
-        sha256: dfb92746210917e430a06e34a079cd94976e457ca1959df366f2b2b0fef94e4b
+        sha256: 9a5a0c258affc51441bc4e890d2bd40a6ac0cca626b05ae30216fcf8b6a7827d
     provenance:
       role: primary
       location: *driver

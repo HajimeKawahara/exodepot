@@ -5,7 +5,7 @@ model:
   description: Transport Gaussian lines on one velocity grid.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    revision: 217fb05ff9e069fd735b67586c367ec81f89f221
     entry_points:
       - methods/moving_line_overlap/overlap.py:moving_transfer
 assumptions:
@@ -25,16 +25,17 @@ subjects:
     implementation: *impl
     selected_files:
       methods/moving_line_overlap/overlap.py: e474e30dd3013edf815348d092f9a36721453c58c86e407abf490d4ea0c44c7b
-      methods/spherical_shell_transfer/spherical.py: 4e1a817cbdb29376acc61b8736e14ecb91a7ded009882856bc35e304eff0f77c
+      methods/spherical_shell_transfer/spherical.py: d21f7825e3cb48e1754e6ca671282296426b35cb5f2bdb63ccfe007d86cf49c9
 contexts:
   - id: cpu
     scope: &scope One shell with two identical lines or two lines shifted by two velocity units
     settings:
       python: "3.12.2"
-      numpy: "2.5.5"
-      pytest: "9.2.0"
-      jax: "0.12.2"
-      jaxlib: "0.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      exojax_revision: "f034fc9024267261d75c6d11c503eafc3c9f0280"
       backend: cpu
       rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/moving_line_overlap/test_overlap.py"
 claims:
