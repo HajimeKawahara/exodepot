@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.zoned_shells
+  name: Straight rays through zoned spherical shells
+  description: Partition ray paths in flight order using cones and zone-specific radial boundaries.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 4cf6e7c776e8017de0ef88248f3dab4e662e6edb
+    entry_points: [methods/zoned_shells/paths.py:zoned_shell_paths]
+assumptions:
+  - statement: Straight rays cross piecewise radial grids above one opaque core.
+    evidence: [test]
+limitations:
+  - statement: Grazing intersections are sensitive to roundoff. The number of segments can change.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic geometry only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/zoned_shells/paths.py: 304f16082a9d835054f94d3f03dc73d35b00f8879fbd9ddf6e397ca694584fe7
+contexts:
+  - id: cpu
+    scope: &scope Rays inside and outside a core with zero to two conical boundaries on synthetic radial grids
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/zoned_shells/test_paths.py
+claims:
+  - id: lengths
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The examples reproduce analytic lengths and zone order, oblique quadrature and axis reversal.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Seven tests passed including unequal tops, two crossings, the linear limit and empty zones.
+    sources: [&driver methods/zoned_shells/test_paths.py]
+    artifacts:
+      - source: *driver
+        sha256: bdd2e0d96e56bc47053c35dd643c842f34545bb2623bffa791becda0dbbc45c8
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare ordered layers and analytic chord lengths and use midpoint counts with step 1e-4 and tolerance 3e-4.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: lengths
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
