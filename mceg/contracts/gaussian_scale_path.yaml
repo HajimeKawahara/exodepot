@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.gaussian_scale_path
+  name: Marginal Gaussian scale path
+  description: Recover residual and response Grams and a log determinant from one whitened joint Gram.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 9a51c12e1e7587eeace2fd7d8be73bc8d09bdb7a
+    entry_points: [methods/gaussian_scale_path/scale_path.py:scale_path]
+assumptions:
+  - statement: Use identical whitening and a common standard deviation for independent Gaussian modes.
+    evidence: [test]
+limitations:
+  - statement: The Gram subtraction can lose precision for large scales or cancellations.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/gaussian_scale_path/scale_path.py: 12d6f5716f6318de08eaaa047aa9dff76ac9b4440c638bbb73d1b2da5bceec72
+contexts:
+  - id: cpu
+    scope: &scope Fixed random matrices with a duplicated mode and a separate zero-mode example
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/gaussian_scale_path/test_scale_path.py
+claims:
+  - id: path
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The Schur corrections and determinant shifts agree with direct observation-space calculations.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result All four tests pass with direct errors below 2e-11 on the scale grid.
+    sources: [&driver methods/gaussian_scale_path/test_scale_path.py]
+    artifacts:
+      - source: *driver
+        sha256: 4a2719069f94f4a97e18834c95e252a7712a00dab9eca1fdebf899f070121493
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare a direct covariance solve, successive independent blocks and the zero response. Check invalid inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: path
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
