@@ -7,7 +7,8 @@ import jax.numpy as jnp
 import numpy as np
 import pytest
 from exogibbs.api import ChemicalSetup
-from exogibbs.api.equilibrium import EquilibriumOptions, equilibrium
+from exogibbs.api.gas import EquilibriumOptions, solve
+from exogibbs.presets.curated import chemsetup
 
 from methods.differentiable_gth.gth import populations
 from methods.lte_gibbs_gth.levels import split_levels
@@ -20,7 +21,7 @@ def double_precision():
 
 
 def fractions(setup, t):
-    result, diagnostics = equilibrium(
+    result, diagnostics = solve(
         setup,
         T=t,
         P=1.0,
@@ -83,8 +84,7 @@ def test_three_levels_compete_with_a_dimer():
 
 
 def test_curated_sodium_with_synthetic_excitation():
-    curated = pytest.importorskip("exogibbs.presets.curated")
-    gas = curated.chemsetup()
+    gas = chemsetup()
     k = gas.species.index("Na1")
     levels = split_levels(gas, "Na1", [0.0, 5000.0], [1.0, 2.0])
 

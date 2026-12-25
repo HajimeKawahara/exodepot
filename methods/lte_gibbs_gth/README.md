@@ -37,18 +37,17 @@ $\pi_i$ at fixed pressure and elemental totals to compare slopes.
 
 ## Try two synthetic levels
 
-From the repository root use Python 3.12 and the tested ExoGibbs revision
-in an isolated environment.
+`split_levels` uses [ExoGibbs level potentials](https://github.com/HajimeKawahara/exogibbs/blob/f839b668bf4bc00614a13ed17f2c871f98b47e51/src/exogibbs/thermo/levels.py).
+Use the tested revision below or a later version that includes this function.
+Run from the repository root in an isolated Python 3.12 environment.
 
 ```sh
-python -m pip install pytest "exogibbs @ git+https://github.com/HajimeKawahara/exogibbs.git@44bfcdd3615a1c5e9fe4ca7aee649b066f46eb51"
+python -m pip install pytest "exogibbs @ git+https://github.com/HajimeKawahara/exogibbs.git@f839b668bf4bc00614a13ed17f2c871f98b47e51"
 JAX_PLATFORMS=cpu python -m pytest -q -s methods/lte_gibbs_gth/test_levels.py
 ```
 
-All three tests should pass. Older ExoGibbs versions without the curated
-gas preset skip the sodium test.
-
-The example uses the neutral Na abundance at 2500 K and 1 bar.
+All three tests should pass. The example uses the neutral Na abundance
+at 2500 K and 1 bar.
 Its level gap and rates are synthetic. The downward rate sets the time
 unit and detailed balance sets the upward rate.
 
@@ -98,4 +97,4 @@ A truncated list assigns the entire parent abundance to the retained
 levels. The split preserves the parent's thermochemistry by construction.
 It supplies no absolute rates, ionization feedback or radiation transport.
 See the [numerical record](../../mceg/contracts/lte_gibbs_gth.yaml) and
-the [ExoGibbs proposal](UPSTREAM.md).
+the [ExoGibbs distillation and comparison](uses/distillation.md).

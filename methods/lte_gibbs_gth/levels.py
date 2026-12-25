@@ -2,9 +2,9 @@
 
 from dataclasses import replace
 
-import jax
 import jax.numpy as jnp
 import numpy as np
+from exogibbs.thermo.levels import lte_level_potentials
 
 
 def split_levels(setup, species, energy_k, weights):
@@ -14,8 +14,8 @@ def split_levels(setup, species, energy_k, weights):
     The new columns occupy the original species position in input order.
     Build the setup once, then differentiate the gas solve in temperature.
     """
-    energy = np.asarray(energy_k, dtype=float)
-    g = np.asarray(weights, dtype=float)
+    energy = np.array(energy_k, dtype=float)
+    g = np.array(weights, dtype=float)
     if energy.ndim != 1 or not energy.size or g.shape != energy.shape:
         raise ValueError("Level energies and weights must be matching nonempty vectors")
     if not np.isfinite(energy).all() or not np.isfinite(g).all() or np.any(g <= 0):
@@ -30,15 +30,12 @@ def split_levels(setup, species, energy_k, weights):
 
     # Repeat the entire column, including any charge constraint.
     columns = np.insert(np.arange(len(names)), k, [k] * (energy.size - 1))
-    excitation = energy - energy.min()
-    log_g = np.log(g)
 
     def hvector(temperature):
         t = jnp.asarray(temperature)
         t = jnp.where(jnp.isfinite(t) & (t > 0), t, jnp.nan)
         h = setup.hvector_func(t)
-        log_pi = jax.nn.log_softmax(log_g - excitation / t[..., None], axis=-1)
-        levels = h[..., k : k + 1] - log_pi
+        levels = lte_level_potentials(h[..., k], t, energy, g)
         return jnp.concatenate((h[..., :k], levels, h[..., k + 1 :]), axis=-1)
 
     # Species-indexed provenance belongs to the original setup.
