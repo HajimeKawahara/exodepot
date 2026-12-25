@@ -1,0 +1,74 @@
+schema_version: '0.6'
+model:
+  id: exodepot.reaction_path
+  name: Bounded sequential reaction extents
+  description: Apply prescribed conversion fractions to the current limiting reagents.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ad5161a0ebfa55cc91f681e404ab255b9edbf6da
+    entry_points: [methods/reaction_path/progress.py:advance]
+assumptions:
+  - statement: The formula and net reaction coefficients are small integers. Fractions lie in the unit interval.
+    evidence: [test]
+limitations:
+  - statement: The order of conversion can change the products. The calculation omits reaction rates.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: No assessment of reaction feasibility or competing chemical pathways.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/reaction_path/progress.py: 8861345d0f9aae7c39f0d684de34425307c260fbebd3dadf0ebebbdb529fd30e
+contexts:
+  - id: cpu
+    scope: &scope Two balanced reactions on five species with 200 random starting states and six pairs of conversion fractions
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/reaction_path/test_progress.py"
+claims:
+  - id: balance
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The computed extents match a closed expression and changes in each elemental total are below 2e-15 in absolute value.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Thirteen tests passed including reversal, exhaustion, normalization and invalid input checks.
+    sources: [&driver methods/reaction_path/test_progress.py]
+    artifacts:
+      - source: *driver
+        sha256: 14b7b744d3593c92ae726189e04496032a49d3839b4f8aa88fccc2af6dcae389
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Read and executed the driver and documentation example.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare against two scalar extent formulas and contract the net changes with the element matrix.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: balance
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
