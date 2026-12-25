@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.anchored_grid
+  name: Anchored interpolation on selected coordinate sections
+  description: Combine tensor products of cubic spline increments through a common reference point.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: bd2468ac3e54429f5cb218924cc7b7c6f5ab95d5
+    entry_points: [methods/anchored_grid/interpolate.py:anchored_weights]
+assumptions:
+  - statement: Every section includes the reference and spans its axes. Its nodes project onto sampled faces.
+    evidence: [test]
+limitations:
+  - statement: Omitted interactions can vanish at all the sampled nodes and still dominate between them.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic polynomials only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/anchored_grid/interpolate.py: ef86fe829df51856e834f0dbcb32e84891a20d011c57f04fea4a00bb55f18b43
+      methods/corner_grid/grid.py: 57bb8c375c0c0f8533a6b40b6d143e4c60bb9f916a4459e9f2d1bf693647f40e
+contexts:
+  - id: cpu
+    scope: &scope Three coordinates with nonuniform knots and selected pair or triple sections
+    settings:
+      python: "3.12.2"
+      jax: "0.10.0"
+      scipy: "1.17.1"
+      numpy: "2.1.0"
+      exojax_revision: f034fc9024267261d75c6d11c503eafc3c9f0280
+      rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/anchored_grid/test_anchored_grid.py
+claims:
+  - id: interpolation
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The nested grid reproduces the sampled values and an analytic Jacobian for the included interaction.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed. Leaving out a triple product gave zero where including it recovered -0.12.
+    sources: [&driver methods/anchored_grid/test_anchored_grid.py]
+    artifacts:
+      - {source: *driver, sha256: ba5eb40147ce30c3eb794bea9c4edc18e11ab70db12f91d3facfe19b04c8b62e}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare 16 node weights with the identity and values and reverse derivatives with explicit polynomials using NumPy assert_allclose with atol 1e-12.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: interpolation
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
