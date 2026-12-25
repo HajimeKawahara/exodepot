@@ -22,7 +22,8 @@ Inspired by `low_mobile.transport` and `meridian_overlap.moments` in
 the exojax-escape Hα experiments. The small-depth kernel comes from
 `spherical.py` and is pinned alongside this method.
 
-Run the [example tests](test_overlap.py) from the repository root with JAX, NumPy and pytest.
+Run the [example tests](test_overlap.py) from the repository root in the
+[shell transfer environment](../spherical_shell_transfer/README.md#reproduce-the-blue-ray).
 
 ```sh
 JAX_PLATFORMS=cpu python -m pytest -q methods/moving_line_overlap/test_overlap.py

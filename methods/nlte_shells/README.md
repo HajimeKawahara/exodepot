@@ -40,7 +40,8 @@ a nonsingular root. Supply new physics for ionization or energy balance.
 This compact example grew out of the exojax-escape Hα experiments and
 [coupled hydrogen solver](https://github.com/HajimeKawahara/exojax-escape/blob/dee807a78d22eb4cf6b4f583747ae4adb3c4a717/src/escape/coupled_hydrogen.py).
 
-Run the [example tests](test_nlte.py) from the repository root with JAX, NumPy and pytest.
+Run the [example tests](test_nlte.py) from the repository root in the
+[shell transfer environment](../spherical_shell_transfer/README.md#reproduce-the-blue-ray).
 
 ```sh
 JAX_PLATFORMS=cpu python -m pytest -q methods/nlte_shells/test_nlte.py

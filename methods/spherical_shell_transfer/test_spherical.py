@@ -4,6 +4,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
+from exojax.rt import spherical_shell_paths as exojax_paths
 
 from spherical import spherical_shell_paths, spherical_shell_transfer
 
@@ -12,6 +13,10 @@ from spherical import spherical_shell_paths, spherical_shell_transfer
 def double_precision():
     with jax.enable_x64():
         yield
+
+
+def test_exojax_paths_reexport():
+    assert spherical_shell_paths is exojax_paths
 
 
 def test_order_core_tangency_and_misses():
@@ -30,7 +35,6 @@ def test_order_core_tangency_and_misses():
 
 
 def test_exojax_chord_matrices():
-    pytest.importorskip("exojax")
     from exojax.rt.chord import chord_geometric_matrix, chord_geometric_matrix_lower
 
     radius = jnp.array([1.65, 1.4, 1.2, 1.1, 1.0])
@@ -114,7 +118,6 @@ def test_two_way_spectral_balance():
 
 
 def test_exojax_radial_limit():
-    pytest.importorskip("exojax")
     from exojax.rt.rtransfer import rtrun_emis_pureabs_ibased_intensity
 
     paths = spherical_shell_paths(jnp.array([5.0, 4.0, 2.0]), jnp.zeros(1))

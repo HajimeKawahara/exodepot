@@ -1,19 +1,17 @@
-"""Straight rays and internal specific intensities in concentric shells."""
+"""Internal specific intensities along ExoJAX spherical shell paths."""
 
 from __future__ import annotations
 
 from typing import NamedTuple
 
 import jax.numpy as jnp
+from exojax.rt import spherical_shell_paths
+from exojax.rt.chord import ShellPaths
 from jax import Array, jit, lax, ops
 
-
-class ShellPaths(NamedTuple):
-    """Outer-to-inner shell indices, ordered lengths and core intersections."""
-
-    layer: Array
-    length: Array
-    hits_core: Array
+__all__ = [
+    "ShellPaths", "ShellRadiation", "spherical_shell_paths", "spherical_shell_transfer"
+]
 
 
 class ShellRadiation(NamedTuple):
@@ -24,40 +22,6 @@ class ShellRadiation(NamedTuple):
     volume: Array
     outgoing_left: Array
     outgoing_right: Array
-
-
-@jit
-def spherical_shell_paths(radius: Array, impact: Array) -> ShellPaths:
-    """Trace straight rays from left to right past an opaque inner sphere.
-
-    Args:
-        radius: Strictly decreasing shell edges (N + 1,), outermost first.
-        impact: Nonnegative impact parameters (R,), in the radius unit.
-
-    Returns:
-        Shell indices (2N,), lengths (R, 2N) in the radius unit and a
-        core mask (R,). A core hit starts at the right-facing surface.
-        A core tangent retains both halves. Missed segments have zero length.
-        Geometry derivatives apply only while the intersections stay fixed.
-    """
-    if radius.ndim != 1 or radius.size < 2 or impact.ndim != 1:
-        raise ValueError(
-            "Expected a vector of at least two radii and a vector of impacts"
-        )
-    b = impact[:, None]
-    squared = (radius - b) * (radius + b)
-    # Guard the argument as well as the result for reverse-mode AD at tangency.
-    inside = squared > 0
-    z = jnp.where(inside, jnp.sqrt(jnp.where(inside, squared, 1.0)), 0.0)
-    half = z[:, :-1] - z[:, 1:]
-    hits_core = impact < radius[-1]
-    far = jnp.where(hits_core[:, None], 0.0, half)
-    layer = jnp.arange(half.shape[1])
-    return ShellPaths(
-        jnp.concatenate((layer, layer[::-1])),
-        jnp.concatenate((far, half[:, ::-1]), axis=1),
-        hits_core,
-    )
 
 
 def _averages(tau: Array) -> tuple[Array, Array]:

@@ -10,13 +10,20 @@ two crossings in travel order and sweep in both directions.
 
 ## Reproduce the blue ray
 
-From this directory, in a fresh Python environment, install
-`python -m pip install "jax[cpu]" numpy pytest`. Only JAX is needed by
-[spherical.py](spherical.py). The two public functions accept arrays.
+Use ExoJAX `develop` with [PR #862](https://github.com/HajimeKawahara/exojax/pull/862).
+Version 2.6.1 lacks `spherical_shell_paths`. To install the tested revision
+in a fresh Python environment, run
+
+```sh
+python -m pip install pytest "exojax @ git+https://github.com/HajimeKawahara/exojax.git@f034fc9024267261d75c6d11c503eafc3c9f0280"
+```
+
+From this directory, trace the ray with ExoJAX and pass it to the local solver.
 
 ```python
 import jax.numpy as jnp
-from spherical import spherical_shell_paths, spherical_shell_transfer
+from exojax.rt import spherical_shell_paths
+from spherical import spherical_shell_transfer
 
 paths = spherical_shell_paths(jnp.array([5., 2.]), jnp.array([3.]))
 field = spherical_shell_transfer(
@@ -36,21 +43,9 @@ The shaded area divided by 8 gives the forward mean $1-e^{-1}$. The
 reverse ray is dark, so averaging both directions halves this value.
 One chord samples only part of the shell.
 
-## Using ExoJAX paths
-
-[ExoJAX PR #862](https://github.com/HajimeKawahara/exojax/pull/862) added the
-geometry to `develop`. With the [merged version](https://github.com/HajimeKawahara/exojax/tree/f034fc9024267261d75c6d11c503eafc3c9f0280),
-replace the import from `spherical` above with
-
-```python
-from exojax.rt import spherical_shell_paths
-from spherical import spherical_shell_transfer
-```
-
-The solver accepts these paths directly. For thin shells, the ExoJAX
-formula avoids subtracting nearly equal lengths. See the
-[Distillation record](uses/distillation.md) for the comparison.
-ExoJAX v2.6.1 lacks this function. The original example runs on JAX alone.
+Existing calls to `from spherical import spherical_shell_paths` use the
+same ExoJAX function. The [Distillation record](uses/distillation.md)
+shows how it avoids cancellation in thin shells.
 
 ## Geometry, coefficients and weights
 
@@ -86,12 +81,11 @@ zero placeholder for the mean and local response. Check coverage explicitly.
 
 ## Checks and limits
 
-Run `JAX_PLATFORMS=cpu python -m pytest -q test_spherical.py`. Seven cases
-cover geometry, autodiff, transparent emission, an optically thick channel,
-boundary energy balance and the solid angle of an illuminated core.
-Two additional checks run with ExoJAX installed. They compare both chord
-matrices and radial intensities in both directions. The tests set precision
-locally. For thin shells consider enabling JAX x64 in the calling program.
+Run `JAX_PLATFORMS=cpu python -m pytest -q test_spherical.py`. The tests
+cover the ExoJAX import, geometry, autodiff, transparent emission, an
+optically thick channel, boundary energy balance and the solid angle of
+an illuminated core. They also compare both chord matrices and radial
+intensities in both directions. The tests set precision locally.
 
 The [method MCEG record](../../mceg/contracts/spherical_shell_transfer.yaml)
 checks the two-way energy budget. The [uniform sphere](#reuse-in-a-uniform-sphere)
@@ -113,9 +107,9 @@ Code, tests and figure were adapted from the MIT-licensed
 [ExoJAX proposal](https://github.com/HajimeKawahara/exojax/commit/c28adf26b423ebe2e0e629bfd8b9c50c29ea1d9f)
 ([closed PR #861](https://github.com/HajimeKawahara/exojax/pull/861)).
 The original import of the private `exojax.rt.direct_sfm` helper fails
-on ExoJAX 2.6.0. This version evaluates both averages from one small-depth
-series and guards the square-root argument at tangency. It requires no
-patch to ExoJAX. Synthetic numerical checks establish no atmospheric fit.
+on ExoJAX 2.6.0. This solver evaluates both averages from one small-depth
+series. ExoJAX handles tangencies. Synthetic numerical checks establish
+no atmospheric fit.
 
 ## Reuse in a uniform sphere
 

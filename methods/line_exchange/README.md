@@ -32,7 +32,8 @@ contribute repeatedly. Neither term alone gives an escape probability or
 identifies the microscopic cause of a spectral feature. Derivatives at
 sign boundaries need separate treatment.
 
-Run the quadrature, subdivision and limiting tests from the repository root.
+Run the quadrature, subdivision and limiting tests from the repository root
+in the [shell transfer environment](../spherical_shell_transfer/README.md#reproduce-the-blue-ray).
 
 ```sh
 python -m pytest -q methods/line_exchange/test_exchange.py

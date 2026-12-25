@@ -17,7 +17,8 @@ conditioning in nearly trapped cases. There is no redistribution across
 frequencies. This dense reference implements the idea behind
 `low_kscat.scatter` and `low_kcarry.pair` in the exojax-escape Hα experiments.
 
-Run the [example tests](test_scattering.py) from the repository root with JAX, NumPy and pytest.
+Run the [example tests](test_scattering.py) from the repository root in the
+[shell transfer environment](../spherical_shell_transfer/README.md#reproduce-the-blue-ray).
 
 ```sh
 JAX_PLATFORMS=cpu python -m pytest -q methods/spherical_scattering/test_scattering.py
