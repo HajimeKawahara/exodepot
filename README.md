@@ -24,6 +24,8 @@ ray geometry to ExoJAX. The transfer solver and angular weights stay here.
 
 ## Starting points for NLTE and radiative transfer
 
+- [The LTE limit](methods/lte_gibbs_gth) connects Gibbs minimization to GTH
+  through detailed balance and checks temperature derivatives.
 - [Coupled NLTE](methods/nlte_shells) uses [GTH populations](methods/differentiable_gth)
   and [shell sweeps](methods/spherical_shell_transfer). For a prescribed
   radiation field, see [hydrogen charge balance](methods/ionization_equilibrium)
