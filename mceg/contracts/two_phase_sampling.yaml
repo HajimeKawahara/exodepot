@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.two_phase_sampling
+  name: Two phase re-evaluation of expensive sums
+  description: Share one independent Poisson sample across nonnegative quadrature columns.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: b62a10026deb5672c8c49a37611c78a68db4357c
+    entry_points: [methods/two_phase_sampling/poisson_totals.py:inclusion, methods/two_phase_sampling/poisson_totals.py:estimate]
+assumptions:
+  - statement: The finite table and inclusion probabilities are fixed before independent selection.
+    evidence: [test]
+limitations:
+  - statement: An empty sample has zero total and no relative covariance. Log errors need additional checks.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: This check cannot establish overlap with a posterior or completeness of a grid.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/two_phase_sampling/poisson_totals.py: 8964d54465198e75c77a6319a92fcf9e089878aac985731a37b5ab5c0f81ae48
+contexts:
+  - id: cpu
+    scope: &scope Two positive columns on four rows at expected counts 0.6, 2.5 and 4
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/two_phase_sampling"
+claims:
+  - id: totals
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The mean totals and mean unnormalized covariance agree with enumeration to absolute and relative tolerances of 1e-13.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including certainty rows, zero scores and a census.
+    sources: [&driver methods/two_phase_sampling/test_poisson_totals.py]
+    artifacts:
+      - source: *driver
+        sha256: fb9fe7b43b3501a9439dd9d89c5b046e4ceef7a9a811fb2c234db1d683328f34
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the implementation, ran its example and checked the full tiny design.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Sum probabilities over all subsets including the empty subset. Compare totals and squared errors to the reported covariance in linear units.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: totals
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
