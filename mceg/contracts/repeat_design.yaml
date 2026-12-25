@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.repeat_design
+  name: Low cost repeat observations
+  description: Prune a menu of effective visit counts with feasible spectral mixtures.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 0f6b23d8dee9532c21843e99e89d0c91b9439371
+    entry_points: [methods/repeat_design/allocation.py:choose]
+assumptions:
+  - statement: Instrument blocks are whitened and independent with consistent template order.
+    evidence: [test]
+limitations:
+  - statement: The cost bound applies to the given menu and linear contrasts only. Near ties can be unresolved.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: No assessment of the instruments or adequacy of any physical family.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/repeat_design/allocation.py: d127bf856b9c3764d4bdb28f701954c3076488b9beec3213e82d15cdec08ec0f
+      methods/spectral_separation/separation.py: 1436f20cdf6f20e666d08029064a921545b94edf7952940cca05926464f085a1
+contexts:
+  - id: cpu
+    scope: &scope Axis intercepts and twenty random segment to point comparisons with 81 visit count combinations each
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/repeat_design/test_allocation.py"
+claims:
+  - id: costs
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The selected price matches enumeration and the achieved separation agrees with the elementary distance within a tolerance of 1e-7.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Eight tests passed including infeasibility, ambiguous costs, evaluation cap and input checks.
+    sources: [&driver methods/repeat_design/test_allocation.py]
+    artifacts:
+      - source: *driver
+        sha256: 0da164f0ea4ff4fbd12ed672067c4184b256190f16c08eb1ccfa126c2bd304f5
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Read the solver and dependency. Tested both and ran the documentation example.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Project onto each segment in closed form. Compare the first attainable price on the whole menu.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: costs
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
