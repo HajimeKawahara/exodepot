@@ -11,7 +11,7 @@ class Paths(NamedTuple):
     surface_cosine: np.ndarray
 
 
-def zoned_shell_paths(radii, cuts, impact, projection, cosine):
+def zoned_shell_paths(radii, cuts, impact, projection, cosine, *, shell_paths=None):
     """Clip straight rays to piecewise spherical layers above an opaque core.
 
     Each zone owns an increasing vector of radii, innermost first. The
@@ -20,6 +20,10 @@ def zoned_shell_paths(radii, cuts, impact, projection, cosine):
     For a ray r(z) = r0 + z d, r0 is perpendicular to the unit direction d.
     Pass one impact |r0| per ray. The projection of r0 and the cosine of d
     along the symmetry axis may each be a scalar or one number per ray.
+
+    An optional shell_paths(radius, impact) receives decreasing radial
+    boundaries and returns ordered length and hits_core arrays as in
+    exojax.rt.spherical_shell_paths. Cone clipping still runs in NumPy.
 
     Layers are numbered consecutively in zone order. Lengths are in the input
     length unit and ordered by increasing z, with zero padding. A layer may occur
@@ -60,13 +64,29 @@ def zoned_shell_paths(radii, cuts, impact, projection, cosine):
     ):
         raise ValueError("Invalid ray coordinates or axis projections.")
 
-    # Add the two crossings of every radial boundary, then clip at the core.
-    r = shells[None, 1:]
-    radial = np.sqrt(np.maximum(r - b[:, None], 0) * (r + b[:, None]))
-    front = radial[:, -1]
-    back = np.where(b < core, np.sqrt(np.maximum(core - b, 0) * (core + b)), -front)
-    surface = np.where(b < core, (p + d * back) / core, np.nan)
-    points = [-radial, radial, back[:, None]]
+    # The near surface fixes the ray origin for core hits.
+    zcore = np.sqrt(np.maximum(core - b, 0) * (core + b))
+    if shell_paths is None:
+        r = shells[None, 1:]
+        radial = np.sqrt(np.maximum(r - b[:, None], 0) * (r + b[:, None]))
+        front = radial[:, -1]
+        hits = b < core
+        back = np.where(hits, zcore, -front)
+        points = [-radial, radial, back[:, None]]
+    else:
+        paths = shell_paths(shells[::-1].copy(), b)
+        length = np.asarray(paths.length, float)
+        hits = np.asarray(paths.hits_core, bool)
+        n = len(shells) - 1
+        if length.shape != (len(b), 2 * n) or not np.array_equal(hits, b < core):
+            raise ValueError("Incompatible shell visits or core mask.")
+        if not np.isfinite(length).all() or np.any(length < 0):
+            raise ValueError("Shell lengths must be finite and nonnegative.")
+        back = np.where(hits, zcore, -length[:, :n].sum(axis=1))
+        z = back[:, None] + np.cumsum(length, axis=1)
+        front = z[:, -1]
+        points = [back[:, None], z]
+    surface = np.where(hits, (p + d * back) / core, np.nan)
     # (p+d*z)^2 = c^2 (b^2+z^2). Each root can split an interval.
     # Reclassifying midpoints makes extra cuts on the other nappe harmless.
     for c in np.unique(abs(cuts)):

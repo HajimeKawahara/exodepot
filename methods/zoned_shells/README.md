@@ -39,6 +39,15 @@ transfer. Reverse that order for a solver expecting the observer side first.
 The surface cosine provides the lower boundary location on rays that hit
 the core. It is NaN on other rays. All lengths must use one unit.
 
+To use the ordered ray lengths from [ExoJAX](https://github.com/HajimeKawahara/exojax/pull/862),
+pass `shell_paths=exojax.rt.spherical_shell_paths`. The callback receives the
+union of radial edges from outside in, plus the impacts. Its ordered lengths
+and core mask locate the radial crossings. Cone clipping, zone assignment
+and output packing still use NumPy on the host. Use 64-bit geometry for
+grazing rays. Cumulative sums can lose the distinction between very
+close edges. The NumPy-only path remains available for independent checks
+and installations without the ExoJAX function.
+
 ## Scope and checks
 
 This is analytic Euclidean geometry with piecewise spherical boundaries
@@ -49,5 +58,6 @@ the intersections. For differentiable paths on one concentric grid, see
 [spherical shell transfer](../spherical_shell_transfer/).
 
 Run `python -m pytest -q test_paths.py` here with NumPy and pytest.
+The optional ExoJAX check compares layer order, lengths and surface cosines.
 The synthetic tests include double crossings, the linear limit, different
 outer radii, axis reversal and an independent midpoint quadrature.

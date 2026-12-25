@@ -84,3 +84,25 @@ def test_phase_reflection_and_scaling():
     )
     np.testing.assert_allclose(totals(a, 5), totals(other, 5)[:, [3, 4, 2, 0, 1]] / f, atol=1e-13)
     np.testing.assert_allclose(a.surface_cosine, -other.surface_cosine, equal_nan=True)
+
+
+def test_exojax_shell_visits():
+    jax = pytest.importorskip("jax")
+    rt = pytest.importorskip("exojax.rt")
+    if not hasattr(rt, "spherical_shell_paths"):
+        pytest.skip("Requires ExoJAX with ordered spherical shell paths")
+    edges = [[1.0], [1.0, 1.03, 1.3], [1.0, 1.04, 1.7, 2.0]]
+    b = np.r_[np.linspace(0, 2.1, 80), 1.0, 1.03, 1.7, 2.0]
+    args = edges, [-0.2, 0.2], b, 0.6 * b * np.cos(np.arange(len(b))), 0.75
+    ref = zoned_shell_paths(*args)
+    with jax.enable_x64(True):
+        x = zoned_shell_paths(*args, shell_paths=rt.spherical_shell_paths)
+    np.testing.assert_allclose(x.surface_cosine, ref.surface_cosine, equal_nan=True)
+    np.testing.assert_allclose(totals(x, 5), totals(ref, 5), atol=2.0e-14, rtol=0)
+
+    def order(path, i):
+        a = path.layer[i, path.length[i] > 2.0e-14]
+        return a[:1].tolist() + a[1:][np.diff(a) != 0].tolist()
+
+    for i in range(len(b)):
+        assert order(x, i) == order(ref, i)
