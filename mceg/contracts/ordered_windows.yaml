@@ -1,0 +1,74 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ordered_windows
+  name: Maximum residual energy in ordered disjoint intervals
+  description: Combine the best compatible earlier windows at each candidate start.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 4b31d2dd1b29339ad4b78d592d87e3fc90eda421
+    entry_points: [methods/ordered_windows/windows.py:Windows]
+assumptions:
+  - statement: Integer widths and fixed slot order with invertible local covariance blocks.
+    evidence: [test]
+limitations:
+  - statement: Scores add individual squared distances, even with cross-window dependence.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: No calibration for data-selected widths or unknown noise covariance.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ordered_windows/windows.py: 8cecd6bab0b5f56d3b02a5ab733b88a367fbfcf5a3838e80a3da6e58b4a54de9
+contexts:
+  - id: cpu
+    scope: &scope Six synthetic comparisons with 11 channels and 15 realizations per case
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/ordered_windows"
+claims:
+  - id: search
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The returned values and the scores at the chosen locations attain exhaustive maxima to rtol and atol 2e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Eight tests passed including six exhaustive comparisons under full and reduced rank covariance.
+    sources: [&driver methods/ordered_windows/test_windows.py]
+    artifacts:
+      - source: *driver
+        sha256: 93bb1f8d995aa2b79f1d82a80e24801b1c4b9d8ac1f380443db4eb29186d90a0
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected the enumeration and ran all synthetic cases on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Enumerate all disjoint ordered starts and solve each covariance system directly.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: search
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
