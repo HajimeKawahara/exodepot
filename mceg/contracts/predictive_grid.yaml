@@ -1,0 +1,79 @@
+schema_version: '0.6'
+model:
+  id: exodepot.predictive_grid
+  name: Gaussian prediction over a finite grid
+  description: Average block predictions with model probabilities conditional on the training rows.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ebdf0a8eeb4348506d407613a8acea7f7d588d01
+    entry_points: [methods/predictive_grid/predict.py:predictive_grid]
+assumptions:
+  - statement: Fixed grid of means and positive definite covariances. One common linear design with flat coefficient prior and full rank on every complement.
+    evidence: [test]
+limitations:
+  - statement: Cancellation is possible for extreme log likelihoods. Test a direct complement fit when necessary.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Prior calibration and selection of candidates on observed data remain open.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/predictive_grid/predict.py: 3056cd652f5f68d145a6db4d77ddc5daa61236c5fedde3333c19d88c7c39e765
+      methods/deleted_blocks/deletion.py: 369ec834939d9b88692019b0b105e58681e7dbb2e3f1766c1dbcd5f913f8b705
+      methods/shared_evidence/integrals.py: ecf6b52f196c9a8f70cb280546b8df2a50ee8c8d2a98b6dcb949d79204286a27
+contexts:
+  - id: cpu
+    scope: &scope Three correlated noise and mean candidates on 15 rows with three overlapping deletions
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      jax: "0.10.0"
+      orthramp: "06f7e35a13b3f20ff9e7bfb72bbff5462ccb55d1"
+      rerun: "JAX_PLATFORMS=cpu JAX_ENABLE_X64=true python -m pytest -q methods/predictive_grid/test_predict.py"
+claims:
+  - id: complement
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Log scores and training log weights agree with explicit integrations within 1e-11 absolute. Changing deleted values preserves the corresponding training log weights to this tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including three perturbations and two input checks.
+    sources: [&driver methods/predictive_grid/test_predict.py]
+    artifacts:
+      - source: *driver
+        sha256: ed0a65f0d80d87801abd44cd1f3e34e16a0de0c91aa14ca929abe0a9ebba899a
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected and ran the synthetic comparisons with JAX x64 on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Integrate a generalized least squares fit on each complement and perturb only the test rows.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: complement
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
