@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.corrected_contrast
+  name: Measured transit contrasts under mixed stellar flux corrections
+  description: Bound signed depths, sensitivity to a constant offset and propagated noise.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 8f395032f4cfcf44d756a7654e460921c1a7d0a7
+    entry_points: [methods/corrected_contrast/correction.py:Corrected]
+assumptions:
+  - statement: Use a positive definite covariance, channel intensity ratios and independent convex mixtures of numerator and denominator templates.
+    evidence: [test]
+limitations:
+  - statement: The box approximation can be loose. Floating point evaluation has no directed rounding guarantee.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: No test of physical template completeness, subchannel flux or selection of contrasts.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/corrected_contrast/correction.py: 96bcc990ef03d10489099ab82567d2208a86300115f53d7d8087350311043a2b
+      methods/stellar_mixture/mixture.py: 7c95360845c60701d9cee249ab148e8c6f55e4e55c73d5e3d91c753a7a9d0473
+contexts:
+  - id: cpu
+    scope: &scope Three seeded problems with 12 channels, four numerator spectra, three denominator spectra and 2000 random draws each
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/corrected_contrast/test_correction.py"
+claims:
+  - id: coverage
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Direct evaluations at all vertex pairs and sampled mixtures satisfy the signed, absolute offset and squared noise bounds within 1e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including constant correction and input checks.
+    sources: [&driver methods/corrected_contrast/test_correction.py]
+    artifacts:
+      - source: *driver
+        sha256: 5fa398c5bb6d534a396e7d82358b78b24d3ee9fa996929b1a177095075ca9ef0
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected and ran the test with the imported stellar mixture tests.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare individual corrected means, offset derivatives and covariance contractions directly with their bounds.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: coverage
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
