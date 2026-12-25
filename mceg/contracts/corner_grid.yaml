@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.corner_grid
+  name: Cubic interpolation with a missing corner
+  description: Fit a table defined on two adjoining rectangles and condition uniform priors on that domain.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 0c278dc105e667425487dedddf0ce39c01d4f7fa
+    entry_points: [methods/corner_grid/grid.py:surface, methods/corner_grid/grid.py:boxes]
+assumptions:
+  - statement: The high-x low-y corner is excluded at an interior pair of knots.
+    evidence: [test]
+limitations:
+  - statement: The normal derivative can jump at the join. The location of a physical boundary is unknown.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic examples only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/corner_grid/grid.py: 57bb8c375c0c0f8533a6b40b6d143e4c60bb9f916a4459e9f2d1bf693647f40e
+contexts:
+  - id: cpu
+    scope: &scope Synthetic nonuniform scalar and tensor tables in double precision
+    settings:
+      python: '3.12.2'
+      numpy: '2.1.0'
+      scipy: '1.17.1'
+      jax: '0.10.0'
+      exojax_revision: f034fc9024267261d75c6d11c503eafc3c9f0280
+      rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/corner_grid/test_grid.py
+claims:
+  - id: values
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The example splines agree with sequential interpolation and the box masses integrate an affine function.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four checks passed including derivatives away from the join and rejection of excluded points.
+    sources: [&driver methods/corner_grid/test_grid.py]
+    artifacts:
+      - {source: *driver, sha256: 25f2220b3fb9d7720be3db8b9c85806462a6997e07440b2500a9328f71a1f544}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Reviewed the fixtures and executed the tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare to SciPy within 2e-11 and analytic gradients within 2e-10. Verify area fractions and midpoint integration.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: values
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
