@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from scipy.integrate import quad
-from scipy.special import log_ndtr
+from scipy.special import erf, log_ndtr, ndtr
 from scipy.stats import norm
 
 from rectangle import log_mass
@@ -16,6 +16,32 @@ def test_independent_extreme_tails_and_batch():
         v = log_mass(mu.reshape(2, 2, 2), np.eye(2), [-1, -1], [1, 1], axis=axis)
         assert v.shape == (2, 2)
         np.testing.assert_allclose(v.ravel(), ref, rtol=0, atol=3e-11)
+
+
+@pytest.mark.parametrize("width", [1e-3, 1e-12, 1e-18])
+def test_thin_box(width):
+    # The centered probability factors even when the two CDFs round alike.
+    ref = np.log(erf(1 / np.sqrt(2))) + np.log(erf(width / np.sqrt(8)))
+    for axis in (0, 1):
+        value = log_mass([0, 0], np.eye(2), [-1, -width/2], [1, width/2], axis=axis)
+        np.testing.assert_allclose(value, ref, rtol=0, atol=2e-14)
+
+
+def test_thin_correlated_tail():
+    # For means (.6 mu, mu), X given Y=y has mean .6 y and sd .8.
+    # Factor out the Y density at zero to avoid underflow at mu=40.
+    mu = np.array([0., 40., -40.])
+    means = np.column_stack((.6 * mu, mu))
+
+    def integrand(y, m):
+        return np.exp(y * (m - y/2)) * (ndtr(1 - .75*y) - ndtr(-1 - .75*y))
+
+    for w in (.01, 1e-4, 1e-18):
+        scaled = [quad(integrand, -w/2, w/2, args=(m,), epsabs=0, epsrel=1e-12)[0] for m in mu]
+        ref = np.log(scaled) - (np.log(2*np.pi) + mu**2) / 2
+        for axis in (0, 1):
+            v = log_mass(means, [[1, .6], [.6, 1]], [-.8, -w/2], [.8, w/2], axis=axis)
+            np.testing.assert_allclose(v, ref, rtol=0, atol=2e-12)
 
 
 @pytest.mark.parametrize("rho", [-0.91, 0.0, 0.85])

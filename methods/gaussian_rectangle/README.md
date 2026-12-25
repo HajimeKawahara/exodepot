@@ -15,12 +15,17 @@ np.testing.assert_allclose(np.exp(p[0]), 0.682689492137**2)
 assert p[1] < p[0]
 ```
 
-The code integrates one marginal with fixed Gauss–Legendre nodes and
-uses a conditional normal interval in log space for the second. Choose
-`axis` for the narrower interval in marginal standard deviations. Compare
+The code integrates one marginal with fixed Gauss–Legendre nodes.
+It evaluates the conditional interval in log space. To avoid subtracting
+nearly equal CDFs, it uses four nodes to integrate the density directly
+when the standardized width w and lower endpoint z satisfy w (1 + |z|) ≤ 0.1.
+This keeps the log density variation below 0.1 across the interval.
+[Uniform amplitude integration](../uniform_amplitude/) uses a similar rule.
+
+Choose `axis` for the narrower interval in marginal standard deviations. Compare
 orders, and both axes when feasible. A very wide domain, nearly singular
 correlation or an extreme tail can leave a peak unresolved without a warning.
-Intervals below floating point resolution can lose mass. The calculation
+The bounds must remain distinct in floating point. The calculation
 has no rigorous error bound. Split difficult boxes or use adaptive quadrature.
 
 Original implementation using NumPy and SciPy under the repository license.

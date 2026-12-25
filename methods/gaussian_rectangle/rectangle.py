@@ -41,11 +41,23 @@ def log_mass(mean, covariance, lower, upper, *, order=96, axis=0):
     shift = L[1, 0] * z
     lo = (a[j] - m[..., j, None] - shift) / L[1, 1]
     hi = (b[j] - m[..., j, None] - shift) / L[1, 1]
+
+    # Nearly equal CDFs lose the interval width. Integrate the density
+    # directly when it changes little across the conditional interval.
+    w = (b[j] - a[j]) / L[1, 1]
+    thin = w <= .1 / (1 + np.abs(lo))
+    conditional = np.empty_like(lo)
+    if np.any(thin):
+        t, log_w = _rule(4)
+        x = lo[thin, None] + w * t
+        conditional[thin] = (np.log(w) - np.log(2 * np.pi) / 2
+                             + logsumexp(log_w - x**2 / 2, axis=-1))
+
     # Reflect positive intervals to keep both CDFs away from saturation.
+    lo, hi = lo[~thin], hi[~thin]
     top = log_ndtr(np.where(lo > 0, -lo, hi))
     bottom = log_ndtr(np.where(lo > 0, -hi, lo))
-    with np.errstate(divide="ignore"):
-        conditional = top + np.log(-np.expm1(bottom - top))
+    conditional[~thin] = top + np.log(-np.expm1(bottom - top))
     value = logsumexp(marginal + conditional, axis=-1)
     if np.any(~np.isfinite(value)) or np.any(value > 1e-8):
         raise ArithmeticError("unresolved probability, check scaling and quadrature")
