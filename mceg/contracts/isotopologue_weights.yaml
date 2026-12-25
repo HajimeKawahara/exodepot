@@ -1,0 +1,74 @@
+schema_version: '0.6'
+model:
+  id: exodepot.isotopologue_weights
+  name: Isotopologue mixing weights
+  description: Redistribute an isotope group under mixed intensity conventions.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: fc5a346e31a35dcae2aa8fefe0383b48b9ca38b7
+    entry_points: [methods/isotopologue_weights/weights.py:partition]
+assumptions:
+  - statement: Positive reference fractions with group sum at most one. Any included abundance equals the reference.
+    evidence: [test]
+limitations:
+  - statement: Fixed line data and linear mixing. No opacity, mass or chemical calculation.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: The intensity convention and abundance references must be checked for each database and reader.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/isotopologue_weights/weights.py: 6c423f51424e64eff7c63fb7573b0784fd583d8ef2e51d85788e8925f639d340
+contexts:
+  - id: cpu
+    scope: &scope Synthetic counts (72, 8) changed to (60, 20) under four intensity conventions
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/isotopologue_weights/test_weights.py"
+claims:
+  - id: totals
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The three weighted sums agree with the values from direct molecule counts to absolute tolerance 1e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Nine tests passed including multirow ratios, omission and invalid inputs.
+    sources: [&driver methods/isotopologue_weights/test_weights.py]
+    artifacts:
+      - source: *driver
+        sha256: f97c231be85187ac27a1f98330fddee9dd5c8afd9f867793c8a3c9c48097c19b
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected and executed the synthetic tests and README example.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare weighted results to direct sums over specified molecule counts.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: totals
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
