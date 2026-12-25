@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.isomolar_subset
+  name: Isomolar subset equilibrium
+  description: Form a restricted ExoGibbs setup for reacting gas with fixed spectators.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 9ccbabfde82ed2e90a870a63d7692e163a40ef0c
+    entry_points: [methods/isomolar_subset/subset.py:isomolar_subset]
+assumptions:
+  - statement: Neutral ideal gas, small integer molecular formulas and independent active element rows.
+    evidence: [test]
+limitations:
+  - statement: Equal total molecular counts are required. No selection of a kinetic pathway or quench temperature.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Equilibrium among the active species is an assumption for any application.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/isomolar_subset/subset.py: 17c3b820b6e2c5a9bd493d98c721d5fc9bedc80284239474179b8485790cef1e
+contexts:
+  - id: cpu
+    scope: &scope Synthetic A2 + B2 to 2 AB at two active totals, three temperatures and three pressures
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      exogibbs: "0.3.10.dev197+g3f1c55a2c"
+      pytest: "8.3.3"
+      rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/isomolar_subset/test_subset.py"
+claims:
+  - id: amounts
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Extensive amounts from ExoGibbs agree with the symmetric equilibrium solution to absolute tolerance 2e-10.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Seven tests passed including rejection of dissociation, charged formulas and invalid choices.
+    sources: [&driver methods/isomolar_subset/test_subset.py]
+    artifacts:
+      - source: *driver
+        sha256: b4f006f00a5dc6adfe9653607edc0c50efc6604e59d65084b59aacc385b7c046
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Read and ran the synthetic cases and README example.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Test equal A and B totals against the analytic ratio AB to A2 and verify elemental conservation.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: amounts
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
