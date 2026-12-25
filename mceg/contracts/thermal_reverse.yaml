@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.thermal_reverse
+  name: Thermal reverse collision rates
+  description: Complete an ordered rate matrix using ExoGibbs ideal level potentials.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: d529740492f38c008d2fe53f1e75d0d36b5f1a33
+    entry_points: [methods/thermal_reverse/rates.py:collision_matrix]
+assumptions:
+  - statement: The strict lower triangle contains thermal de-excitations in order of increasing level energy.
+    evidence: [test]
+limitations:
+  - statement: Excitation by a radiation field must enter separately. Large gaps may yield underflow.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic collisions, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/thermal_reverse/rates.py: 15fe925b66f4242034cbdeb4ea11d5ca75b57b9c820d4ed122b9aad0f2a28a7d
+      methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
+contexts:
+  - id: cpu
+    scope: &scope Synthetic two and four level rates with positive temperatures and repeated energies
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      exogibbs_revision: f839b668bf4bc00614a13ed17f2c871f98b47e51
+      rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/thermal_reverse/test_thermal_reverse.py
+claims:
+  - id: balance
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The thermal matrices obey detailed balance and give Boltzmann populations for the closed connected example.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including temperature slopes and a higher excited fraction with added pumping.
+    sources: [&driver methods/thermal_reverse/test_thermal_reverse.py]
+    artifacts:
+      - {source: *driver, sha256: 4593d417126f78ea5af0d777fc50ba0b04062311b886339a5a8d21eb1c637650}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare pairwise currents and GTH fractions to Boltzmann values and the two-level derivative to its analytic value at relative tolerance 1e-12.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: balance
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

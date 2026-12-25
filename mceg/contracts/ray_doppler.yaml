@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ray_doppler
+  name: Weighted Doppler sum over individual rays
+  description: Reuse one ExoJAX pixel offset for each ray and velocity field on a log grid.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: d529740492f38c008d2fe53f1e75d0d36b5f1a33
+    entry_points: [methods/ray_doppler/shifts.py:ray_sum]
+assumptions:
+  - statement: Log wavelength increases uniformly. Each ray has one common shift across bands.
+    evidence: [test]
+limitations:
+  - statement: Endpoint values are extended as constants. Gradients through the CPU sum are unavailable.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic spectra, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ray_doppler/shifts.py: b4504967ac925e961909d427555aabad1afa2ab8210622af7b17f6244ac25bb9
+contexts:
+  - id: cpu
+    scope: &scope Seven rays in two bands with 65 pixels at spacings of 0.25 and 4 km/s
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      numba: "0.61.0"
+      exojax_revision: f034fc9024267261d75c6d11c503eafc3c9f0280
+      rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/ray_doppler/test_ray_doppler.py
+claims:
+  - id: shifts
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Weighted sums agree with full ExoJAX sampling on each ray including integer and fractional offsets.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including full-span shifts and signed peaks with unequal ray weights.
+    sources: [&driver methods/ray_doppler/test_ray_doppler.py]
+    artifacts:
+      - {source: *driver, sha256: 4fd1dffdb67139598cbbefb46032fa9c9a80544305db27cec958af95a6dab4bc}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare all bins with direct ExoJAX sums at absolute tolerance 2e-9 and two displaced impulses at 2e-10.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: shifts
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
