@@ -1,0 +1,73 @@
+schema_version: '0.6'
+model:
+  id: exodepot.ordinary_kriging
+  name: Ordinary kriging weights
+  description: Predict multiple channels and leave out single samples using an OrthRAMP projection.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: f63f8aea3a5e8f79184406909a814821529004e4
+    entry_points: [methods/ordinary_kriging/weights.py:ordinary]
+assumptions:
+  - statement: Known positive definite covariance with separate unknown constant means.
+    evidence: [test]
+limitations:
+  - statement: Selection effects and ill-conditioned projections require separate checks.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: No test of kernel adequacy for real spectra.
+    evidence: [test]
+subjects:
+  - id: maps
+    implementation: *impl
+    selected_files:
+      methods/ordinary_kriging/weights.py: 46017eaaf87ea385f790b1b91396852dd57134989fc159be44cc043c02c0ab92
+      methods/deleted_blocks/deletion.py: 369ec834939d9b88692019b0b105e58681e7dbb2e3f1766c1dbcd5f913f8b705
+contexts:
+  - id: cpu
+    scope: &scope Three queries and six omissions on a synthetic table, plus a five-row interpolation check
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      jax: "0.10.0"
+      pytest: "8.3.3"
+      orthramp: "06f7e35a13b3f20ff9e7bfb72bbff5462ccb55d1"
+      rerun: JAX_PLATFORMS=cpu JAX_ENABLE_X64=true python -m pytest -q methods/ordinary_kriging
+claims:
+  - id: weights
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The maps match augmented systems and explicit subset refits to absolute tolerance 2e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: maps
+    context: cpu
+    scope: *scope
+    summary: &result Seven tests passed including comparisons with deleted_blocks and invalid factor checks.
+    sources: [&test methods/ordinary_kriging/test_weights.py]
+    artifacts:
+      - {source: *test, sha256: ed2fdeb2eea996318601c183fe4d84d6ad14f7e8adacbbd4d916fbe241f14441}
+    provenance: {role: primary, location: *test, inspection: inspected, note: Inspected fixtures and ran the tests in x64.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Refit the constrained weights on each complement.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: weights
+    claim_revision: '1'
+    subject: maps
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
