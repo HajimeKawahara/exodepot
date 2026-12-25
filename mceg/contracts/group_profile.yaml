@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.group_profile
+  name: Bounded group profile
+  description: Fit nuisance groups with amplitude limits and bound the remaining gain.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 6a0269a85e5a55ab5f21c8e36d17b7e47ebd9465
+    entry_points: [methods/group_profile/group_profile.py:profile]
+assumptions:
+  - statement: Use a real positive semidefinite Gram matrix and Euclidean balls on groups of equal dimension.
+    evidence: [test]
+limitations:
+  - statement: The checks cover synthetic dense systems. Numerical bounds require inspection of the returned gap.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/group_profile/group_profile.py: 1064eb2d2af698ca252218a70c7d15480bb6888a7fc240d270ce61be56420526
+contexts:
+  - id: cpu
+    scope: &scope Batch, flat, singular and correlated systems with known optima and input checks
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/group_profile/test_group_profile.py
+claims:
+  - id: method
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The gain brackets contain the tested optima, including an early exit on the correlated system.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed for the analytic cases and invalid inputs.
+    sources: [&driver methods/group_profile/test_group_profile.py]
+    artifacts:
+      - source: *driver
+        sha256: 4c2076030d48e3e7d8761aa684903dc8818a61c6558c3e456abbc54268d3e15c
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check prescribed stationary points and feasibility. Require an absolute final gap of at most 1e-7 in the correlated case.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: method
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
