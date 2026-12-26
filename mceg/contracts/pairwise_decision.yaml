@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.pairwise_decision
+  name: Conservative selection among Gaussian families
+  description: Require a win over every rival and allow an inconclusive observation.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: b2c0546da3f04681b9871b36d74573ca24d6a529
+    entry_points: [methods/pairwise_decision/wins.py:calibrate]
+assumptions:
+  - statement: Every score involving the true class has a Gaussian marginal with specified noise and the stated one-sided mean bound.
+    evidence: [test]
+limitations:
+  - statement: The union bounds may be conservative. Unlisted classes and fitting thresholds to the test observation are outside scope.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Physical alternatives and the marginal error law must be validated independently.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/pairwise_decision/wins.py: 93d48e52ec32d3904fb005712fb8cfa6092bee52d0ff3cadbde0d8e50c5717f8
+contexts:
+  - id: cpu
+    scope: &scope Forty complete pair sets with two to five classes and all 140 corresponding choices of true class under a single shared Gaussian
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/pairwise_decision/test_wins.py"
+claims:
+  - id: bounds
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Each probability of a wrong declaration is below its bound and each probability of a correct declaration reaches its lower bound to absolute tolerance 1e-13.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Ten tests passed, including scalar integration with perfect dependence, ties, a cycle and overlapping win regions before midpoint clipping.
+    sources: [&driver methods/pairwise_decision/test_wins.py]
+    artifacts:
+      - source: *driver
+        sha256: 96cb12c5a5af444b699b2e5097c29c39576f94a567a2be18db10ebced151f41c
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Only synthetic scores enter the tests. The comparison includes every correct and incorrect declaration.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Partition one Gaussian variable at all score thresholds and sum the interval masses for each outcome.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: bounds
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
