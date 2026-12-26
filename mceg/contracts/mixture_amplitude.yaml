@@ -1,0 +1,63 @@
+schema_version: '0.6'
+model:
+  id: exodepot.mixture_amplitude
+  name: Shared amplitude with independent Gaussian mixtures
+  description: Average one product of block likelihoods under a bounded uniform amplitude prior.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ed18ac0b83162b5bc7e66712471d66e576a59f63
+    entry_points: [methods/mixture_amplitude/mixture.py:log_ratio]
+assumptions:
+  - statement: Blocks are conditionally independent. Component log masses include null likelihoods and prior probabilities.
+    evidence: [test]
+limitations:
+  - statement: Fixed quadrature can miss narrow peaks. Compare orders or check an independent integral.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic tests only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/mixture_amplitude/mixture.py: 366f630ecc75b2773cbaca4c88fe465cf304025476997ab284f70632bd7ac125
+      methods/gaussian_scale_path/scale_path.py: 12d6f5716f6318de08eaaa047aa9dff76ac9b4440c638bbb73d1b2da5bceec72
+      methods/uniform_amplitude/amplitude.py: 6133c9b1579df109313f1079aa4d078daed36aee0164df2317369331f95e7d09
+contexts:
+  - id: cpu
+    scope: &scope Three synthetic blocks with three covariance scales each and scalar limits in float64
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/mixture_amplitude
+claims:
+  - {id: integral, revision: '1', kind: numerical_verification, scope: *scope, statement: The shared amplitude integral agrees with direct quadrature on the stated mixture.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests pass. Absolute log error is below 1e-11 on the mixture. For a narrow single component the error exceeds one at order 8 and is below 1e-10 at order 128.
+    sources: [&driver methods/mixture_amplitude/test_mixture.py]
+    artifacts: [{source: *driver, sha256: 34ea0dadda31a2cc2dea0ece9ecf26eae04edc52092e311fcc3b4e3565df70a4}]
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the synthetic tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with adaptive integration of direct covariance solves and an analytic single-component integral.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: integral
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
