@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.proposal_coverage
+  name: Probability mass and expected draw count in a weakly covered region
+  description: Check the importance weights implied by one sampling design on independent quadrature points.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 73b6ac45ca617b1b4f1ebb7227f38595091339b4
+    entry_points: [methods/proposal_coverage/coverage_check.py:compare]
+assumptions:
+  - statement: Both designs use one measure with known quadrature volumes and a fixed recipient count density.
+    evidence: [test]
+limitations:
+  - statement: No estimate of adaptive miss probability. Shared blind spots can be invisible.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Only discrete cells and simple input limits have been tested.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/proposal_coverage/coverage_check.py: 2a54bbc16d85e9b75e91c345647298857b96255afaefcfc463ef4e6961a0fbaa
+contexts:
+  - id: cpu
+    scope: &scope Three draws on four cells with two high-weight cells and a reference integral of 1.5
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/proposal_coverage"
+claims:
+  - id: counts
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The expected count matches enumeration and the mass fraction matches the exact 0.65 within relative tolerance 1e-13.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including a count of 0.3 from enumeration, row splitting and zero proposal density.
+    sources: [&driver methods/proposal_coverage/test_coverage_check.py]
+    artifacts:
+      - source: *driver
+        sha256: ec74720f5d37a235f5b04835ed82e007958beb63a61b9726bf4d533e967c868d
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Checked the code, all four tests and the two-cell example.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Enumerate all 64 outcomes and sum the probability-weighted count of contributions over 1.5.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: counts
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
