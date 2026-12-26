@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.conditional_radius
+  name: Two tests of a Gaussian mixture forecast
+  description: Check an axis measurement and the conditional squared radius in orthogonal coordinates.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: db3bbcd67637935b032406bf1e90484edba6e8ee
+    entry_points: [methods/conditional_radius/radius.py:check]
+assumptions:
+  - statement: The fixed predictive distribution is a finite mixture of means with common unit Gaussian noise in whitened coordinates.
+    evidence: [test]
+limitations:
+  - statement: The radial statistic discards direction. Reusing the same measurements to choose the forecast invalidates calibration.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Only synthetic Gaussian mixture checks are included.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/conditional_radius/radius.py: 801787e340239ec1a85bf0c50930b0a0f4982e453eddcb410e3de6a74f43a4ed
+contexts:
+  - id: cpu
+    scope: &scope A planar mixture of three means and three Poisson series checks in 3019 perpendicular dimensions
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: "python -m pytest -q methods/conditional_radius"
+claims:
+  - id: probabilities
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The planar scores match an interval calculation to relative tolerance 1e-13 and the larger radial CDFs match the series to 1e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five synthetic tests passed including the planar combined probability of 0.692043947589376 and squared offsets of 0.04, 30 and 100.
+    sources: [&driver methods/conditional_radius/test_radius.py]
+    artifacts:
+      - source: *driver
+        sha256: 16b68cb31d69410c5f1d9e62e769958c8e654332b5e8694403678eec3b50b11a
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Checked the source, five tests and runnable example.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Calculate interval probabilities from normal CDFs and compare the larger radial CDF with a sum of 180 weighted central chi squares.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: probabilities
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
