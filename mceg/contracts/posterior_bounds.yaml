@@ -1,0 +1,54 @@
+schema_version: "0.6"
+model:
+  id: exodepot.posterior_bounds
+  name: Probability bounds for uncertain log weights
+  description: Extremize a normalized weighted mean of probabilities over a box.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 7836177a6f9196fdad2054367afbefb714c4e7c5
+    entry_points: [methods/posterior_bounds/weights.py:probability_bounds]
+assumptions:
+  - statement: Finite support covers all components and the specified absolute log weight errors can vary independently.
+    evidence: [vertices]
+limitations:
+  - statement: Errors outside the supplied bounds and unobserved components are unconstrained. Tiny probabilities can underflow.
+    evidence: [vertices]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic inputs only, evidence: [vertices]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/posterior_bounds/weights.py: e2d3ffd355b45771502ab643966ebaafdc193f3272a52e188a289879228967c6
+contexts:
+  - id: cpu
+    scope: &scope Eighty-four seeded grids of one to seven components with distinct per-component bounds
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/posterior_bounds
+claims:
+  - {id: bounds, revision: "1", kind: numerical_verification, scope: *scope, statement: Both extrema agree with exhaustive enumeration to absolute tolerance 1e-12.}
+evidence:
+  - id: vertices
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: Three tests passed including enumeration, ties, zero mass, a log weight separation of 1000, and invalid inputs.
+    sources: [&test methods/posterior_bounds/test_weights.py]
+    artifacts: [{source: *test, sha256: f777d096ef8eb7976b982d596527d0cd868bdf8955b57d5e516aeefe272e16b5}]
+    provenance: {role: primary, location: *test, inspection: inspected, note: Reviewed the implementation and ran the synthetic tests and README example.}
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: bounds
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: compare, revision: "1", description: Evaluate all endpoint combinations and compare with the sorted split.}
+    evidence: [vertices]
+    status: supported
+    reasons: [The log moment comparison recovers both extrema including a case where comparing the rounded mean lost the upper bound.]
