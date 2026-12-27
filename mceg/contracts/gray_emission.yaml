@@ -1,0 +1,73 @@
+schema_version: "0.6"
+model:
+  id: exodepot.gray_emission
+  name: Thermal emission with variable gray absorption
+  description: Factor common gas and variable gray boundary transmissions.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 082c07abcc74226af5e038c526a091e60203b3a0
+    entry_points: [methods/gray_emission/gray.py:gas_basis, methods/gray_emission/gray.py:gray_weights]
+assumptions:
+  - statement: Common source per layer and frequency, pure absorption and zero lower incident intensity.
+    evidence: [fixture]
+limitations:
+  - statement: Optically thin cancellation is not bounded by this test.
+    evidence: [fixture]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Numerical fixture only.
+    evidence: [fixture]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/gray_emission/gray.py: 455c3443e5d92f611c010c0181d38fd9ada4fbbe05ed823270fd82cca027455a
+contexts:
+  - id: cpu
+    scope: &scope Six columns including zero and high gray depth, seven layers, nine frequencies and four outgoing rays.
+    settings:
+      jax: "0.10.0"
+      numpy: "2.1.0"
+      rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/gray_emission
+claims:
+  - id: recurrence
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: Flux matches the bottom-up recurrence at rtol 1e-12 and atol 1e-14.
+evidence:
+  - id: fixture
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result One CPU test passed at both declared tolerances.
+    sources: [&driver methods/gray_emission/test_gray.py]
+    artifacts:
+      - source: *driver
+        sha256: d9e029ec8419634a88e5b75f3c93febc2e81d5a766b15bb3dab756e40574d77e
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Ran the float64 fixture and inspected its recurrence.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &test Combine optical depths in each layer and propagate intensity up each ray with expm1.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: recurrence
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: direct, revision: "1", description: *test}
+    evidence: [fixture]
+    status: supported
+    reasons: [*result]
