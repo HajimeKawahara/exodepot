@@ -86,6 +86,24 @@ def test_phase_reflection_and_scaling():
     np.testing.assert_allclose(a.surface_cosine, -other.surface_cosine, equal_nan=True)
 
 
+def test_signed_segment_starts_across_empty_zone():
+    # At b=2, mu=2/r exceeds 0.6 between z=-8/3 and +8/3.
+    args = [[1.0, np.sqrt(29.0)], [1.0]], [0.6], [2.0, 6.0], [2.0, 0.0], 0.0
+    rays = zoned_shell_paths(*args, return_start=True)
+    layer, length, surface = zoned_shell_paths(*args)
+    np.testing.assert_array_equal(rays.layer, layer)
+    np.testing.assert_array_equal(rays.length, length)
+    np.testing.assert_allclose(rays.surface_cosine, surface, equal_nan=True)
+    np.testing.assert_allclose(rays.start, [[-5.0, 8.0 / 3.0], [0.0, 0.0]])
+    np.testing.assert_allclose(rays.start + length, [[-8.0 / 3.0, 5.0], [0.0, 0.0]])
+
+
+def test_signed_starts_on_a_core_hit():
+    rays = zoned_shell_paths([[1.0, 1.5, 3.0]], [], [0.0], 0.0, 1.0, return_start=True)
+    np.testing.assert_allclose(rays.start, [[1.0, 1.5]])
+    np.testing.assert_allclose(rays.start + rays.length, [[1.5, 3.0]])
+
+
 def test_exojax_shell_visits():
     jax = pytest.importorskip("jax")
     rt = pytest.importorskip("exojax.rt")
@@ -94,11 +112,17 @@ def test_exojax_shell_visits():
     edges = [[1.0], [1.0, 1.03, 1.3], [1.0, 1.04, 1.7, 2.0]]
     b = np.r_[np.linspace(0, 2.1, 80), 1.0, 1.03, 1.7, 2.0]
     args = edges, [-0.2, 0.2], b, 0.6 * b * np.cos(np.arange(len(b))), 0.75
-    ref = zoned_shell_paths(*args)
+    ref = zoned_shell_paths(*args, return_start=True)
     with jax.enable_x64(True):
-        x = zoned_shell_paths(*args, shell_paths=rt.spherical_shell_paths)
+        x = zoned_shell_paths(*args, shell_paths=rt.spherical_shell_paths, return_start=True)
     np.testing.assert_allclose(x.surface_cosine, ref.surface_cosine, equal_nan=True)
     np.testing.assert_allclose(totals(x, 5), totals(ref, 5), atol=2.0e-14, rtol=0)
+
+    def moments(path):
+        z = path.start + 0.5 * path.length
+        return np.stack([np.bincount(k, m, minlength=5) for k, m in zip(path.layer, path.length * z)])
+
+    np.testing.assert_allclose(moments(x), moments(ref), atol=3.0e-14, rtol=0)
 
     def order(path, i):
         a = path.layer[i, path.length[i] > 2.0e-14]

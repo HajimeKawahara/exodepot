@@ -39,6 +39,13 @@ transfer. Reverse that order for a solver expecting the observer side first.
 The surface cosine provides the lower boundary location on rays that hit
 the core. It is NaN on other rays. All lengths must use one unit.
 
+To evaluate projected velocities or other position-dependent fields,
+pass `return_start=True`. For each positive length the interval along
+the ray runs from `start` to `start + length`. The signed coordinate
+is zero at closest approach and increases toward the observer. Empty
+zones can leave gaps between intervals. Padding has zero length and
+zero start. The default three-array return is unchanged.
+
 To use the ordered ray lengths from [ExoJAX](https://github.com/HajimeKawahara/exojax/pull/862),
 pass `shell_paths=exojax.rt.spherical_shell_paths`. The callback receives the
 union of radial edges from outside in, plus the impacts. Its ordered lengths

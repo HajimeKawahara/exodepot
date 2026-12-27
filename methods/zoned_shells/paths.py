@@ -11,7 +11,16 @@ class Paths(NamedTuple):
     surface_cosine: np.ndarray
 
 
-def zoned_shell_paths(radii, cuts, impact, projection, cosine, *, shell_paths=None):
+class LocatedPaths(NamedTuple):
+    layer: np.ndarray
+    length: np.ndarray
+    surface_cosine: np.ndarray
+    start: np.ndarray
+
+
+def zoned_shell_paths(
+    radii, cuts, impact, projection, cosine, *, shell_paths=None, return_start=False
+):
     """Clip straight rays to piecewise spherical layers above an opaque core.
 
     Each zone owns an increasing vector of radii, innermost first. The
@@ -26,7 +35,9 @@ def zoned_shell_paths(radii, cuts, impact, projection, cosine, *, shell_paths=No
     exojax.rt.spherical_shell_paths. Cone clipping still runs in NumPy.
 
     Layers are numbered consecutively in zone order. Lengths are in the input
-    length unit and ordered by increasing z, with zero padding. A layer may occur
+    length unit and ordered by increasing z, with zero padding. Set
+    return_start=True to include the signed z coordinate of each segment
+    entrance. Start is zero in padding. A layer may occur
     more than once. Surface cosines are NaN for rays missing the opaque core.
     """
     edges = [np.asarray(r, float) for r in radii]
@@ -120,4 +131,8 @@ def zoned_shell_paths(radii, cuts, impact, projection, cosine, *, shell_paths=No
     widths = np.zeros(shape)
     labels[ray, slot] = layer[ray, col]
     widths[ray, slot] = length[ray, col]
+    if return_start:
+        start = np.zeros(shape)
+        start[ray, slot] = z[ray, col]
+        return LocatedPaths(labels, widths, surface, start)
     return Paths(labels, widths, surface)
