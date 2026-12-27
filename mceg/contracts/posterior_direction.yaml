@@ -1,0 +1,56 @@
+schema_version: "0.6"
+model:
+  id: exodepot.posterior_direction
+  name: Delete a Gaussian contrast from posterior weights
+  description: Predict a scalar direction conditional on its orthogonal complement.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: e7044efb050ed199a1242e75f6a135d9417c3cc8
+    entry_points: [methods/posterior_direction/direction.py:delete_direction]
+assumptions:
+  - statement: A fixed unit vector and positive definite Gaussian covariances apply to the entire grid with full posterior support.
+    evidence: [grid]
+limitations:
+  - statement: Sampled posterior components may miss important regions. Weight concentration does not measure autocorrelation.
+    evidence: [grid]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Artificial data only, evidence: [grid]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/posterior_direction/direction.py: 15b4dcb100802dfe69cdd82491dbf73ad94048699ad5a58d6cbab4d7d8e06dc7
+      methods/shared_evidence/integrals.py: ecf6b52f196c9a8f70cb280546b8df2a50ee8c8d2a98b6dcb949d79204286a27
+contexts:
+  - id: cpu
+    scope: &scope Twelve synthetic Gaussian components in five dimensions and a rotated direction
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/posterior_direction
+claims:
+  - {id: density, revision: "1", kind: numerical_verification, scope: *scope, statement: The deleted weights and predictive density agree with a direct four-dimensional update to relative tolerance 1e-12.}
+evidence:
+  - id: grid
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: Three tests passed including direct Gaussian conditioning, extreme identical likelihoods, direction reversal, concentration and input validation.
+    sources: [&test methods/posterior_direction/test_direction.py]
+    artifacts: [{source: *test, sha256: 62c345b4bec23c3065c8b6c0a0528a0230d905b2c0e9a8c24bde8facdec5c6eb}]
+    provenance: {role: primary, location: *test, inspection: inspected, note: Reviewed the implementation and ran the synthetic tests and README example.}
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: density
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: rotated, revision: "1", description: Compare precision products to explicit training and conditional covariances after an orthogonal rotation.}
+    evidence: [grid]
+    status: supported
+    reasons: [The finite grid gives the same mixture weights and scalar prediction after deletion.]
