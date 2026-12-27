@@ -1,0 +1,55 @@
+schema_version: "0.6"
+model:
+  id: exodepot.balanced_flux
+  name: Energy export under a steady mass constraint
+  description: Optimize signed energy flux over independent inflow and outflow fractions.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 98aed6a36c0872bc2e03c9024c8f5b8855256aa3
+    entry_points: [methods/balanced_flux/bound.py:max_export]
+assumptions:
+  - statement: Total absolute mass flow per face is bounded and streams may independently select specific energies within their intervals.
+    evidence: [grid]
+limitations:
+  - statement: The relaxation does not enforce dynamics or energy connectivity between faces.
+    evidence: [grid]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic inputs only, evidence: [grid]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/balanced_flux/bound.py: c4074194f7ba19df2b3cd81ac9310936bd931260e0e33a25a661051a42ad2a01
+contexts:
+  - id: cpu
+    scope: &scope Thirty-two synthetic linear programs with 1, 2, 5 or 16 faces
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/balanced_flux
+claims:
+  - {id: dual, revision: "1", kind: numerical_verification, scope: *scope, statement: Weighted median values agree with explicit optima within absolute and relative tolerances of 1e-11.}
+evidence:
+  - id: grid
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: Three tests passed covering linear programs, exact mixed and fixed energies, offset invariance and invalid inputs.
+    sources: [&test methods/balanced_flux/test_bound.py]
+    artifacts: [{source: *test, sha256: a5a5174a8e3ad14f41ee11ce0d3ac06d702c8b53d36ccff10c0fb01810ee8375}]
+    provenance: {role: primary, location: *test, inspection: inspected, note: Reviewed the formulas and ran the tests and README example.}
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: dual
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: primal, revision: "1", description: Solve for positive and negative mass flows with separate variables in SciPy.}
+    evidence: [grid]
+    status: supported
+    reasons: [The values agree even when a single face allows simultaneous import and export.]
