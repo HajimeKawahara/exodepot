@@ -1,17 +1,17 @@
 schema_version: "0.6"
 model:
   id: exodepot.flux_rays
-  name: Quadratic angular intensity reconstruction from flux contributions
-  description: Fit the angular intensity with the same projected area weights as the disk integral.
+  name: Angular intensity from outgoing flux contributions
+  description: Compare a projected-area quadratic fit with piecewise linear interpolation and clamped endpoints.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: a75dcad26a7d5ca2ccab97eb6b274c853145ee6c
-    entry_points: [methods/flux_rays/flux_rays.py:quadratic_ray_weights]
+    revision: fc7ba31207c8ac6f1c14d82b006eea83dd93ba3b
+    entry_points: [methods/flux_rays/flux_rays.py:quadratic_ray_weights, methods/flux_rays/flux_rays.py:linear_ray_weights]
 assumptions:
-  - statement: Positive quadrature on the outgoing hemisphere and a resolved quadratic basis.
+  - statement: Positive quadrature on the outgoing hemisphere. A resolved basis for the quadratic fit and ordered, distinct nodes for linear interpolation.
     evidence: [fixture]
 limitations:
-  - statement: Flux conservation does not imply positivity at every target angle.
+  - statement: Quadratic fits can be negative. Linear interpolation clamps the endpoint values and may bias the intensity near the limb. Neither check covers integration on a different grid.
     evidence: [fixture]
 domains:
   - kind: scientific_applicability
@@ -23,19 +23,19 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/flux_rays/flux_rays.py: ef641d342ee4fea6e96c4be01c8e3169616262230163f2639005fbe64fc7a47a
+      methods/flux_rays/flux_rays.py: c5bb4047ebbc5bd8241b132f94e15fc9ade144f6b8aefa3ae9776a38242d1bbb
 contexts:
   - id: cpu
-    scope: &scope Four-node quadrature with 31 evaluation points and an independent grid of four equally weighted nodes.
+    scope: &scope Three and four outgoing nodes. Test polynomials, clamped endpoints and a positive fourth-power law on four Gauss-Legendre nodes.
     settings:
       numpy: "2.1.0"
       rerun: python -m pytest -q methods/flux_rays
 claims:
   - id: angular_fit
-    revision: "1"
+    revision: "2"
     kind: numerical_verification
     scope: *scope
-    statement: The fit reproduces a quadratic intensity law and preserves the input flux sum when reintegrated at the original nodes.
+    statement: The quadratic fit reproduces quadratic laws and preserves the input flux sum on the original nodes. Linear interpolation reproduces the node values and stays positive on the tested fourth-power law.
 evidence:
   - id: fixture
     kind: numerical_test
@@ -43,11 +43,11 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Both CPU tests passed, including the monomial and reintegration checks.
+    summary: &result Four CPU tests passed. For a cosine to the fourth power the quadratic fit is negative at 0.33. Linear interpolation is positive on all 101 sampled targets.
     sources: [&driver methods/flux_rays/test_flux_rays.py]
     artifacts:
       - source: *driver
-        sha256: ff0dae4c080e88d97e4462cb67318bba1f44e1a43a04d1d9b9af41f29af182ad
+        sha256: 38818002cf6193914727541811abb06d32ec76f939790e873976d8064145411b
     provenance:
       role: primary
       location: *driver
@@ -57,16 +57,16 @@ evidence:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &test Evaluate three monomials and inspect the action of the original quadrature on the fitted operator.
+        method: &test Compare with analytic polynomials and direct node values, check reintegration and probe positivity on a curved law.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: angular_fit
-    claim_revision: "1"
+    claim_revision: "2"
     subject: code
     context: cpu
-    method: {id: direct, revision: "1", description: *test}
+    method: {id: direct, revision: "2", description: *test}
     evidence: [fixture]
     status: supported
     reasons: [*result]
