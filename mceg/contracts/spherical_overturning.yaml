@@ -1,0 +1,60 @@
+schema_version: "0.6"
+model:
+  id: exodepot.spherical_overturning
+  name: Meridional mass continuity in concentric shells
+  description: Recover radial mass transport from a signed meridional speed and a sealed outer boundary.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 53abae275b80203204b47e30fcd6230ded0250d2
+    entry_points: [methods/spherical_overturning/flow.py:overturn]
+assumptions:
+  - statement: Density and the coefficient of the meridional sine law are constant per spherical shell.
+    evidence: [caps]
+limitations:
+  - statement: Only mass conservation is tested. The flow prescription does not include forces or heating.
+    evidence: [caps]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic shells only, evidence: [caps]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/spherical_overturning/flow.py: 572554f96d74d40fc9776c0f3a8cb6c03379e0e94cc0dce908a54d66e0897d20
+contexts:
+  - id: scipy
+    scope: &scope Three synthetic shells with open and sealed inner boundaries and caps of 0.4 and 1.8 radians
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/spherical_overturning
+claims:
+  - {id: continuity, revision: "1", kind: numerical_verification, scope: *scope, statement: Normal fluxes agree at the faces and polar cap balances close to absolute tolerance 1e-13 per radian of azimuth.}
+evidence:
+  - id: caps
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: scipy
+    scope: *scope
+    summary: Three tests pass. The open inner coefficient is -3.28. The closed two-shell example gives interface coefficients 0, -15 and 0.
+    sources: [&test methods/spherical_overturning/test_flow.py]
+    artifacts: [{source: *test, sha256: 33deeb71e793dfccccadc2f7a9b04f45dd7139627c10bd8b7179d52f19e27651}]
+    provenance:
+      role: primary
+      location: *test
+      inspection: inspected
+      note: Inspected the implementation, independent integrations and example.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: continuity
+    claim_revision: "1"
+    subject: code
+    context: scipy
+    method: {id: cap_flux, revision: "1", description: Integrate the two faces and conical side separately with SciPy.}
+    evidence: [caps]
+    status: supported
+    reasons: [All cap residuals and comparisons with the interface fluxes meet the stated tolerance.]
