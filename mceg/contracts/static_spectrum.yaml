@@ -1,0 +1,73 @@
+schema_version: "0.6"
+model:
+  id: exodepot.static_spectrum
+  name: Marginalization of a shared Gaussian spectrum
+  description: Separate one exposure direction to whiten a shared error with wavelength covariance.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 86a3641db161cd5df5d1d643acecb80432cc9fe7
+    entry_points: [methods/static_spectrum/shared.py:SharedSpectrum]
+assumptions:
+  - statement: Identical wavelength support, known exposure weights and a common independent noise covariance across exposures.
+    evidence: [fixture]
+limitations:
+  - statement: Dense operations in wavelength. Near-singular noise and extreme dynamic range are untested.
+    evidence: [fixture]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only.
+    evidence: [fixture]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/static_spectrum/shared.py: c41eb2a08158af195522f53bdbc868daee1eac562ba6df7b996cb311719a02e8
+contexts:
+  - id: cpu
+    scope: &scope Four exposures at seven wavelengths, rank-two shared covariance and identity or correlated independent errors. Equal-weight scalar check at three exposures.
+    settings:
+      scipy: "1.17.1"
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/static_spectrum
+claims:
+  - id: marginal
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: The precision action, whitened inner products and log determinant agree with the dense covariance at the test tolerances.
+evidence:
+  - id: fixture
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result All three CPU checks passed, including dense actions at atol and rtol 1e-11 and the scalar contrast check.
+    sources: [&driver methods/static_spectrum/test_shared.py]
+    artifacts:
+      - source: *driver
+        sha256: c7f3539860193efa15ddd7208990d8983fb7e3756e7fd5bad237b69a53b53a8a
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected and ran the synthetic tests with the pinned code.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &test Construct the full Kronecker sum and compare to a dense solve and slogdet.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: marginal
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: direct, revision: "1", description: *test}
+    evidence: [fixture]
+    status: supported
+    reasons: [*result]
