@@ -1,0 +1,57 @@
+schema_version: "0.6"
+model:
+  id: exodepot.advected_hydrogen
+  name: Steady hydrogen populations with material exchange
+  description: Solve local rate equations and a prescribed transport operator together.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 33ce7c3836b2021411356dfff4a1c33016cbda4f
+    entry_points: [methods/advected_hydrogen/advection.py:balance]
+assumptions:
+  - statement: Pure hydrogen with fixed rates and transport of all states by the same flow.
+    evidence: [grid]
+limitations:
+  - statement: The dense solver holds radiation and gas properties fixed. A zero row sum alone does not ensure closed mass flow.
+    evidence: [grid]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic inputs only, evidence: [grid]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/advected_hydrogen/advection.py: 7cf288dc353f8fd0210587f1495651b4075ed073e51e099548458ddcf0c300e9
+      methods/ionization_equilibrium/ionization.py: dd62621e9c1b946f80518695beecb487738ace9aa2847cf9a9baa5b881f59179
+contexts:
+  - id: cpu
+    scope: &scope Small synthetic one-level and two-level systems on CPU with x64 enabled
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/advected_hydrogen
+claims:
+  - {id: coupled, revision: "1", kind: numerical_verification, scope: *scope, statement: The solver recovers the analytic local equilibrium and prescribed populations on a directed cycle to relative tolerance 1e-10.}
+evidence:
+  - id: grid
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: Four tests passed including exchange direction, cell order, uniform fractions, invalid generators and a stopping guard.
+    sources: [&test methods/advected_hydrogen/test_advection.py]
+    artifacts: [{source: *test, sha256: 163b44ed88cb5f133881422284b246db2716d9060d89031b9e9a6c04a33f9520}]
+    provenance: {role: primary, location: *test, inspection: inspected, note: Inspected the equations and ran the synthetic tests.}
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: coupled
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: manufactured, revision: "1", description: Evaluate a quadratic root and construct photoionization from explicit currents on a three-cell cycle.}
+    evidence: [grid]
+    status: supported
+    reasons: [The solutions agree with both references within tolerance.]
