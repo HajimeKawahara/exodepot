@@ -1,0 +1,72 @@
+schema_version: "0.6"
+model:
+  id: exodepot.flux_rays
+  name: Quadratic angular intensity reconstruction from flux contributions
+  description: Fit the angular intensity with the same projected area weights as the disk integral.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: a75dcad26a7d5ca2ccab97eb6b274c853145ee6c
+    entry_points: [methods/flux_rays/flux_rays.py:quadratic_ray_weights]
+assumptions:
+  - statement: Positive quadrature on the outgoing hemisphere and a resolved quadratic basis.
+    evidence: [fixture]
+limitations:
+  - statement: Flux conservation does not imply positivity at every target angle.
+    evidence: [fixture]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic fixtures only.
+    evidence: [fixture]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/flux_rays/flux_rays.py: ef641d342ee4fea6e96c4be01c8e3169616262230163f2639005fbe64fc7a47a
+contexts:
+  - id: cpu
+    scope: &scope Four-node quadrature with 31 evaluation points and an independent grid of four equally weighted nodes.
+    settings:
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/flux_rays
+claims:
+  - id: angular_fit
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: The fit reproduces a quadratic intensity law and preserves the input flux sum when reintegrated at the original nodes.
+evidence:
+  - id: fixture
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Both CPU tests passed, including the monomial and reintegration checks.
+    sources: [&driver methods/flux_rays/test_flux_rays.py]
+    artifacts:
+      - source: *driver
+        sha256: ff0dae4c080e88d97e4462cb67318bba1f44e1a43a04d1d9b9af41f29af182ad
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected and ran the synthetic tests with the pinned code.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &test Evaluate three monomials and inspect the action of the original quadrature on the fitted operator.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: angular_fit
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: direct, revision: "1", description: *test}
+    evidence: [fixture]
+    status: supported
+    reasons: [*result]
