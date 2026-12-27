@@ -1,0 +1,55 @@
+schema_version: "0.6"
+model:
+  id: exodepot.repeated_paths
+  name: Exact repetition in discrete ray paths
+  description: Combine identical rays and index repeated layer and length pairs.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 96324fb3a50dba8d205ddfc5dcdf3e071c1e7570
+    entry_points: [methods/repeated_paths/repeated.py:pack_paths]
+assumptions:
+  - statement: Boundary keys and ordered segments fix the ray solution. Outputs combine linearly with the supplied weights.
+    evidence: [sweep]
+limitations:
+  - statement: Direction-dependent coefficients require distinct keys. Small roundoff differences can change sums.
+    evidence: [sweep]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic paths only, evidence: [sweep]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/repeated_paths/repeated.py: 0d8c49c7132266fee7b541f3201f5e6fb608d0c8c3926370d8a4d57b4a750d18
+contexts:
+  - id: numpy
+    scope: &scope Five artificial rays through three layers including one duplicate and one empty ray
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/repeated_paths
+claims:
+  - {id: sums, revision: "1", kind: numerical_verification, scope: *scope, statement: Weighted local and outgoing intensities match separate sweeps to relative tolerance 1e-14 in both directions.}
+evidence:
+  - id: sweep
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: numpy
+    scope: *scope
+    summary: Three tests pass. Four paths remain with eight segment positions and three distinct layer and length pairs. Adjacent float64 lengths remain distinct.
+    sources: [&test methods/repeated_paths/test_repeated.py]
+    artifacts: [{source: *test, sha256: b2348a277f4873c5d223de6634346a9979c29a3549ad2df6e252ddac25d00178}]
+    provenance: {role: primary, location: *test, inspection: inspected, note: Checked source and synthetic sweeps and ran the example.}
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: sums
+    claim_revision: "1"
+    subject: code
+    context: numpy
+    method: {id: two_sided, revision: "1", description: Compare both orientations of an emitting and absorbing toy medium.}
+    evidence: [sweep]
+    status: supported
+    reasons: [Separate and grouped paths agree at the stated tolerance.]
