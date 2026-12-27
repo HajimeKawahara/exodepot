@@ -5,7 +5,7 @@ model:
   description: Partition ray paths in flight order using cones and zone-specific radial boundaries.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: a72158a8d01a95334770f84b1850d3d6b86215e9
+    revision: 95314ca6bf347012bbc4817bb7f41b69415dd613
     entry_points: [methods/zoned_shells/paths.py:zoned_shell_paths]
 assumptions:
   - statement: Straight rays cross piecewise radial grids above one opaque core.
@@ -19,7 +19,7 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/zoned_shells/paths.py: 2f1dfd5acb78494332a804a524c53bb86b7b42cea1dccac5b5497ff406929853
+      methods/zoned_shells/paths.py: 826396b055ae4fecd1149c2c28aa63e671f8c6491d5a41f040a61b38092142f8
 contexts:
   - id: cpu
     scope: &scope Rays inside and outside a core with zero to two conical boundaries on synthetic radial grids
@@ -33,10 +33,10 @@ contexts:
       rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/zoned_shells/test_paths.py
 claims:
   - id: lengths
-    revision: '2'
+    revision: '3'
     kind: numerical_verification
     scope: *scope
-    statement: The examples reproduce analytic lengths and zone order, oblique quadrature and axis reversal. ExoJAX and NumPy give matching layer totals.
+    statement: The examples reproduce analytic lengths and zone order, oblique quadrature and axis reversal. Signed starts locate the core and gaps. ExoJAX and NumPy give matching lengths and first moments by layer.
 evidence:
   - id: test
     kind: numerical_test
@@ -44,26 +44,26 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Eight tests passed including independent comparison of the ExoJAX and NumPy paths at 84 impacts.
+    summary: &result Ten tests passed, including analytic segment starts and the original return shape. The ExoJAX comparison covers 84 impacts.
     sources: [&driver methods/zoned_shells/test_paths.py]
     artifacts:
       - source: *driver
-        sha256: eebdddddf70b70cc4d8adacdffc63552a1be8d77575ebdc26253f958790ca77f
+        sha256: 270e3de4e5fc3a77df153c5f0b2d117cf06fc20ab210ce835758f397c2e9f38c
     provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
     reviews:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &check Compare ordered layers and analytic chord lengths to midpoint counts within 3e-4. Check ExoJAX layer totals within 2e-14.
+        method: &check Compare ordered layers and analytic chord lengths to midpoint counts within 3e-4. Check ExoJAX layer totals within 2e-14 and first moments within 3e-14.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: lengths
-    claim_revision: '2'
+    claim_revision: '3'
     subject: code
     context: cpu
-    method: {id: reference, revision: '2', description: *check}
+    method: {id: reference, revision: '3', description: *check}
     evidence: [test]
     status: supported
     reasons: [*result]
