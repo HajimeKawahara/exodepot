@@ -7,10 +7,12 @@ to answer a question a later researcher can check. For example, does the
 
 ## Inspect and rerun
 
-Use the [tested MCEG revision](https://github.com/HajimeKawahara/mceg/tree/b511d0026f75b4ae94b29b83b36a82f34e9a6ba2)
-in a separate environment. From the exodepot root run
+Use [MCEG 0.3.2](https://github.com/HajimeKawahara/mceg/tree/129c90b755aa9edf17101e570ebe6e099627dfe2)
+in a separate environment. The method contracts use schema 0.6.
+From the exodepot root run
 
 ```sh
+python -m pip install 'mceg==0.3.2'
 python depot.py --json NLTE
 python depot.py --missing-mceg
 mceg check .
@@ -45,10 +47,11 @@ JAX_PLATFORMS=cpu python -m pytest -q methods/nlte_shells/test_nlte.py
 3. Check that record against the tested files and commit the YAML.
    Preserve earlier results at their original revisions. Use Git history
    and short `methods/NAME/uses/` records for distinct uses or failures.
-   [Uniform sphere](../methods/spherical_shell_transfer/uses/uniform_sphere.yaml)
-   retains both a failed and a successful accuracy check. Inspect it by path.
+   The [uniform sphere study](studies/uniform_sphere.yaml) links the failed
+   four-node check in `progress` and selects the successful 64-node check.
+   Run `mceg state mceg/studies/uniform_sphere.yaml` to inspect both.
 
 Aim for a few kilobytes per method. Keep large tables, logs, plots and
-[trial stores](https://github.com/HajimeKawahara/mceg/blob/b511d0026f75b4ae94b29b83b36a82f34e9a6ba2/docs/en/trials.md)
+[trial stores](https://github.com/HajimeKawahara/mceg/blob/129c90b755aa9edf17101e570ebe6e099627dfe2/docs/en/trials.md)
 in the study. Link public immutable evidence by revision or digest. Keep
 private evidence private. No shared Python package or MCEG import is needed.

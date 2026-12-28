@@ -2,16 +2,16 @@ schema_version: "0.6"
 model:
   id: exodepot.gray_emission
   name: Thermal emission with variable gray absorption
-  description: Factor common gas and variable gray boundary transmissions.
+  description: Factor gray absorption using boundary transmissions or a mixture of opaque layers.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 082c07abcc74226af5e038c526a091e60203b3a0
+    revision: 0d9d9a3eeb49c56fbc55f86c9c033b0b33c9286d
     entry_points: [methods/gray_emission/gray.py:gas_basis, methods/gray_emission/gray.py:gray_weights]
 assumptions:
   - statement: Common source per layer and frequency, pure absorption and zero lower incident intensity.
     evidence: [fixture]
 limitations:
-  - statement: Optically thin cancellation is not bounded by this test.
+  - statement: The default can lose thin signals to cancellation. The cloud top form requires matching factors and can underflow at large depth.
     evidence: [fixture]
 domains:
   - kind: scientific_applicability
@@ -23,20 +23,22 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/gray_emission/gray.py: 455c3443e5d92f611c010c0181d38fd9ada4fbbe05ed823270fd82cca027455a
+      methods/gray_emission/gray.py: 3b7ce90f5e4d17f81dd1a44a21411f0db67dd9e60a9d6bc03f9e4644bb358fbf
 contexts:
   - id: cpu
-    scope: &scope Six columns including zero and high gray depth, seven layers, nine frequencies and four outgoing rays.
+    scope: &scope Six columns, seven layers, nine frequencies and four rays. A unit source slab at mu 0.5 with gas and gray depths each zero or 1e-20.
     settings:
+      python: "3.12.7"
       jax: "0.10.0"
       numpy: "2.1.0"
+      precision: float64
       rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/gray_emission
 claims:
   - id: recurrence
-    revision: "1"
+    revision: "2"
     kind: numerical_verification
     scope: *scope
-    statement: Flux matches the bottom-up recurrence at rtol 1e-12 and atol 1e-14.
+    statement: Both forms match the multilayer recurrence at rtol 1e-12 and atol 1e-14. The cloud top form matches the slab at rtol 1e-14 and zero absolute tolerance.
 evidence:
   - id: fixture
     kind: numerical_test
@@ -44,30 +46,30 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result One CPU test passed at both declared tolerances.
+    summary: &result Both CPU tests passed. Cloud top weights sum to one per ray and the thin slab recovers fluxes of 0, 2e-20 and 4e-20.
     sources: [&driver methods/gray_emission/test_gray.py]
     artifacts:
       - source: *driver
-        sha256: d9e029ec8419634a88e5b75f3c93febc2e81d5a766b15bb3dab756e40574d77e
+        sha256: 03566d71c29b0be0bfbb2c3f3d772445b88a4af5f99fdba32a46dca85a66c4f3
     provenance:
       role: primary
       location: *driver
       inspection: inspected
-      note: Ran the float64 fixture and inspected its recurrence.
+      note: Inspected the recurrence and slab reference and ran both tests on CPU.
     reviews:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &test Combine optical depths in each layer and propagate intensity up each ray with expm1.
+        method: &test Combine optical depths in each layer and propagate intensity up each ray. Evaluate the uniform slab directly with expm1.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: recurrence
-    claim_revision: "1"
+    claim_revision: "2"
     subject: code
     context: cpu
-    method: {id: direct, revision: "1", description: *test}
+    method: {id: direct, revision: "2", description: *test}
     evidence: [fixture]
     status: supported
     reasons: [*result]
