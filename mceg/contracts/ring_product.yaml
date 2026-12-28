@@ -1,0 +1,72 @@
+schema_version: "0.6"
+model:
+  id: exodepot.ring_product
+  name: Rank-one longitudinal variation on latitude rings
+  description: A shared basis expansion with signed amplitudes and a free mean per ring.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ac82aa8e16efa7ed5ab23e613a81da6fc26fe76d
+    entry_points: [methods/ring_product/ring_product.py:RingProduct]
+assumptions:
+  - statement: Equal-area pixels, one ring label per pixel and a nonzero first profile coefficient.
+    evidence: [fixture]
+limitations:
+  - statement: The scale convention is singular at a zero first coefficient. Sparse rings and vanishing amplitudes can reduce rank.
+    evidence: [fixture]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic field tests only.
+    evidence: [fixture]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ring_product/ring_product.py: 9e0758394ba3ab1f18564889e4a8b1c7d2c647e744689da741769c43d7d40f5a
+contexts:
+  - id: cpu
+    scope: &scope Three unequal rings, three basis functions and invalid initializations.
+    settings:
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/ring_product
+claims:
+  - id: product
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: The product reconstructs the signed example up to its global constant and gives the correct derivatives.
+evidence:
+  - id: fixture
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result All three CPU tests passed. Every Jacobian column matches the centered difference to absolute tolerance 2e-14.
+    sources: [&driver methods/ring_product/test_ring_product.py]
+    artifacts:
+      - source: *driver
+        sha256: 8952e2237bd243c38adef8d0bd3d215c18323b1f5e647813be426fcc3fd13c40
+    provenance:
+      role: primary
+      location: *driver
+      inspection: inspected
+      note: Inspected and ran the pinned tests on synthetic fields.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &test Compare an explicit field, rescaled coordinates and centered differences. Check two undefined starting points.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: product
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: numerical, revision: "1", description: *test}
+    evidence: [fixture]
+    status: supported
+    reasons: [*result]
