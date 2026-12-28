@@ -6,9 +6,10 @@ linear operator for fixed finite pixels, including its adjoint. The
 ExoJAX integrations at two velocities and a stellar absorption line.
 It checks normalization, the RV sign and a derivative with respect to depth.
 
-The local implementation assumes a Gaussian profile, static illumination
-per exposure and resolved incident flux. Before proposing an interface,
-try a second detector grid with masked pixels and asymmetric quadrature.
-Measure tail and sampling errors, gradients, peak memory and the number
-of spectra needed to recover setup cost on CPU and GPU. Keep stellar
-templates, orbital motion and calibration in the caller.
+A [second detector grid](uses/gaussian_pixel.md) tests a masked pixel
+and asymmetric throughput against continuous Gaussian convolutions.
+Coarse sampling still biases the result even with adequate tail coverage.
+Before proposing an interface, measure peak memory and how many spectra
+recover the setup cost on CPU and GPU. Keep stellar templates, orbital
+motion and calibration in the caller. The cached operator assumes fixed
+illumination and Gaussian widths.
