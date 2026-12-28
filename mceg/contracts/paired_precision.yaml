@@ -1,0 +1,55 @@
+schema_version: "0.6"
+model:
+  id: exodepot.paired_precision
+  name: Required precision of a two-sided paired test
+  description: Invert the average Gaussian detection probability over paired signal predictions.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 4d369f043b0736e9152ae5cac7b23c5e48b48f54
+    entry_points: [methods/paired_precision/precision.py:noise_limit]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/paired_precision/precision.py: 6c0ac45385ed912b320e241d933a64240f233842bf01d148eeb31e43fbbea4a4
+contexts:
+  - id: cpu
+    scope: &scope A symmetric three-component signal including zero and brackets without a power crossing
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/paired_precision
+assumptions:
+  - statement: The measurements have independent Gaussian errors with equal standard deviations and the supplied half-sums have equal weights.
+    evidence: [cases]
+limitations:
+  - statement: Known noise and fixed signals are assumed. Power for a particular draw can differ from the mean.
+    evidence: [cases]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic inputs only, evidence: [cases]}
+claims:
+  - {id: reference, revision: "1", kind: numerical_verification, scope: *scope, statement: The known single-measurement noise is recovered within 1e-12 absolute and outside-bracket cases return None.}
+evidence:
+  - id: cases
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: Three tests passed including a noiseless cancellation, opposite signs, both missed interval endpoints and invalid inputs.
+    sources: [&test methods/paired_precision/test_precision.py]
+    artifacts: [{source: *test, sha256: 5197f5395ccd0f4ec310e92dca0f3bb2e5dadcb2eaac58c6308eeaa0c21bdf86}]
+    provenance: {role: primary, location: *test, inspection: inspected, note: Reviewed the implementation and ran the tests and README example.}
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: reference
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: compare, revision: "1", description: "At a standard deviation of sqrt(2) compare against the exact tail sum for noncentralities 3, minus 3 and zero."}
+    evidence: [cases]
+    status: supported
+    reasons: ["The known solution checks both Gaussian tails and the conversion from the error on the half-sum."]

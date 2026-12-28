@@ -1,0 +1,54 @@
+schema_version: "0.6"
+model:
+  id: exodepot.normal_stress
+  name: Minimum missing stress at a sharp interface
+  description: Check whether pressure and ram pressure can match at a common normal mass flux.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 496d25b14c8c3465b5d011140a92420164aeef42
+    entry_points: [methods/normal_stress/bound.py:stress_floor]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/normal_stress/bound.py: 9e24188648e160fbc408451a28b29bed7a5d9c91a18a373f5dc161d909a41838
+contexts:
+  - id: cpu
+    scope: &scope Five synthetic state pairs in both orientations and an exact sonic endpoint
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/normal_stress
+assumptions:
+  - statement: Aligned positive states share a constant adiabatic index and use the same units.
+    evidence: [cases]
+limitations:
+  - statement: The pointwise momentum condition does not close the energy equation or determine a global flow.
+    evidence: [cases]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic inputs only, evidence: [cases]}
+claims:
+  - {id: reference, revision: "1", kind: numerical_verification, scope: *scope, statement: For the test states the stress floor agrees with the known gap to 1e-14 absolute and the unrestricted exclusion flags are correct.}
+evidence:
+  - id: cases
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: Three tests passed for an unreachable root, an interior root, equal pressures, equal densities, a sonic endpoint, side exchange and input checks.
+    sources: [&test methods/normal_stress/test_bound.py]
+    artifacts: [{source: *test, sha256: 4d68e27ed299aca445486134010e7426ba32a0fb5902865b4db8bfb4710ebab5}]
+    provenance: {role: primary, location: *test, inspection: inspected, note: Reviewed the implementation and ran the tests and README example.}
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: reference
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: compare, revision: "1", description: "Compare with the affine jump in squared mass flux at known zeros and endpoints."}
+    evidence: [cases]
+    status: supported
+    reasons: ["The examples distinguish an accessible sonic endpoint from failure at all speeds."]
