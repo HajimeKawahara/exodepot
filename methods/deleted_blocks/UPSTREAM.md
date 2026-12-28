@@ -1,6 +1,10 @@
 # Predict held-out pixels with OrthRAMP
 
-Start with a worked example using [OrthRAMP](https://github.com/HajimeKawahara/orthramp/blob/06f7e35a13b3f20ff9e7bfb72bbff5462ccb55d1/src/orthramp/core.py).
+[OrthRAMP PR #7](https://github.com/HajimeKawahara/orthramp/pull/7) proposes a
+[four-pixel example](https://github.com/HajimeKawahara/orthramp/blob/ab3eecd0eff6e35f20d9c36d79bfed03758e884d/examples/deleted_blocks.py)
+using the [existing API](https://github.com/HajimeKawahara/orthramp/blob/06f7e35a13b3f20ff9e7bfb72bbff5462ccb55d1/src/orthramp/core.py).
+The general routine for multiple blocks stays here.
+
 For a fixed linear Gaussian fit, whiten the residual, design and a unit
 vector at pixel i with the same Cholesky factor. Score the vector as a
 signed proposal. For an identifiable deletion, `amplitude` is the observed
@@ -18,6 +22,12 @@ At [9c68896](https://github.com/HajimeKawahara/exodepot/tree/9c688960f6b3c6147ce
 and six block comparisons matched direct refits within 7e−15 in error,
 covariance and χ². The same tolerance held for the block above after
 masking rows [0, 5, 7] and factoring the retained covariance.
+
+On the same CPU setup, the proposed example matched [direct refits](https://github.com/HajimeKawahara/exodepot/blob/a5150bf4f10d727849935f71e77dd5adcd258d70/methods/deleted_blocks/test_deletion.py)
+for all 24 individual pixels and six blocks within 6e−15 in absolute
+error, including the joint log density. Its guard rejected both the
+single deletion below and deleting rows [0, 1] together with unit noise
+and one design column [1, 1, 0]. Each row alone retains information.
 
 Keep a separate conditioning check. With unit noise, residual [0, 1, 0]
 and one design column [1, 1e−6, 0], pixel 0 is resolved for scoring but
