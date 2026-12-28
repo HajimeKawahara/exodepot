@@ -1,0 +1,25 @@
+format: mceg-study-v1
+id: uniform_sphere
+question: Which tested angular grid recovers the escape fraction of a uniform sphere?
+answer: Only the 64-node grid met the target. The minimum sufficient order remains open.
+goals:
+  - id: accuracy
+    revision: "1"
+    scope: Surface emission and volume balance at radial depths 0, 0.1, 1, 10 and 100.
+    completion: Compare both estimates with the analytic integral at absolute tolerance 1e-11.
+    disposition: answered
+    answer: The maximum absolute error fell from 9.88e-5 with four nodes to 4.40e-14 with 64.
+    progress:
+      - contract: methods/spherical_shell_transfer/uses/uniform_sphere.yaml
+        claim: accuracy@1
+        subject: shell
+        context: coarse
+        assessment: four_nodes
+        reason: Both estimates agreed but missed the integral at depth 10.
+    selection:
+      contract: methods/spherical_shell_transfer/uses/uniform_sphere.yaml
+      claim: accuracy@1
+      subject: shell
+      context: fine
+      assessment: sixty_four_nodes
+      reason: Both estimates met the tolerance at all five depths.

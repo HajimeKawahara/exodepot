@@ -137,9 +137,9 @@ depths. This check motivates testing quadrature accuracy independently of
 energy conservation.
 
 The [reuse record](uses/uniform_sphere.yaml) is optional for execution.
-To inspect both outcomes from the **repository root** using
-[MCEG](https://github.com/HajimeKawahara/mceg/tree/b511d0026f75b4ae94b29b83b36a82f34e9a6ba2),
-run
+With [MCEG](../../mceg/README.md#inspect-and-rerun), run
+`mceg state mceg/studies/uniform_sphere.yaml` from the **repository root**
+to see both outcomes together. To inspect each assessment separately, run
 
 ```sh
 record=methods/spherical_shell_transfer/uses/uniform_sphere.yaml
