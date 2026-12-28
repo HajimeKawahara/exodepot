@@ -1,0 +1,34 @@
+"""Visibility harmonics of a rotating scalar field with quadratic limb darkening."""
+
+import numpy as np
+
+
+def visibility(theta, inclination, order, limb=(0., 0.)):
+    """Return K_m = mean_alpha[max(mu, 0) L(mu) cos(m alpha)], m = 0..order.
+
+    Colatitude theta and spin inclination are in radians. The final axis
+    indexes harmonics. The local hour angle is longitude minus the central
+    meridian. Multiply by pixel area and by the field outside this function.
+    """
+    theta = np.asarray(theta, float)
+    if not np.all((0 <= theta) & (theta <= np.pi)) or not 0 <= inclination <= np.pi:
+        raise ValueError("Colatitude and inclination must lie in [0, pi]")
+    if not isinstance(order, (int, np.integer)) or order < 0:
+        raise ValueError("Expected a nonnegative harmonic order")
+    u, v = limb
+    if not np.isfinite([u, v]).all():
+        raise ValueError("Expected finite limb coefficients")
+    a = np.cos(theta) * np.cos(inclination)
+    b = np.sin(theta) * np.sin(inclination)
+    # mu = a + b cos(alpha). Handle constant visibility without dividing by b.
+    limit = np.where(a > 0, -1., 1.)
+    np.divide(-a, b, out=limit, where=np.abs(a) < b)
+    t = np.arccos(limit)[..., None] / np.pi
+    coeff = t * np.sinc(t * np.arange(order + 4))
+    out = 0.
+    for k in (1 - u - v, u + 2*v, -v):
+        # Multiply by mu on the visible interval. D_{-1} = D_1.
+        side = np.concatenate((coeff[..., 1:2], coeff[..., :-2]), axis=-1)
+        coeff = a[..., None]*coeff[..., :-1] + b[..., None]*(side + coeff[..., 1:])/2
+        out = out + k*coeff[..., :order+1]
+    return out
