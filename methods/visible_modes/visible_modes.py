@@ -20,11 +20,14 @@ def visibility(theta, inclination, order, limb=(0., 0.)):
         raise ValueError("Expected finite limb coefficients")
     a = np.cos(theta) * np.cos(inclination)
     b = np.sin(theta) * np.sin(inclination)
+    b = np.where((theta == np.pi) | (inclination == np.pi), 0., b)
     # mu = a + b cos(alpha). Handle constant visibility without dividing by b.
     limit = np.where(a > 0, -1., 1.)
     np.divide(-a, b, out=limit, where=np.abs(a) < b)
     t = np.arccos(limit)[..., None] / np.pi
     coeff = t * np.sinc(t * np.arange(order + 4))
+    # A full turn has only a constant term before multiplication by mu.
+    np.copyto(coeff[..., 1:], 0., where=t == 1)
     out = 0.
     for k in (1 - u - v, u + 2*v, -v):
         # Multiply by mu on the visible interval. D_{-1} = D_1.

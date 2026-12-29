@@ -14,10 +14,20 @@ def test_constant_hidden_and_always_visible():
     theta = np.array([0., .2, .7, np.pi])
     k = visibility(theta, 0., 5)
     np.testing.assert_allclose(k[:, 0], np.maximum(np.cos(theta), 0.))
-    np.testing.assert_allclose(k[:, 1:], 0., atol=1e-16)
+    np.testing.assert_array_equal(k[:, 1:], 0.)
+    np.testing.assert_array_equal(visibility(np.pi-theta, np.pi, 5)[:, 1:], 0.)
+    np.testing.assert_array_equal(visibility(np.pi, 2., 5)[1:], 0.)
     k = visibility(theta, .4, 2)
     np.testing.assert_allclose(k[:-1, 1], np.sin(theta[:-1])*np.sin(.4)/2, atol=1e-16)
+    np.testing.assert_array_equal(k[:, 2], 0.)
     np.testing.assert_array_equal(k[-1], 0.)
+
+
+def test_full_turn_cubic():
+    # mu = (3 + cos(alpha))/4 stays positive. Expand mu**3 in cosines.
+    k = visibility(np.pi/6, np.pi/6, 6, (2., -1.))
+    np.testing.assert_allclose(k, np.array([252, 111, 18, 1, 0, 0, 0])/512,
+                               rtol=3e-15, atol=0.)
 
 
 def test_direct_rotating_disk():

@@ -30,10 +30,17 @@ value = z[0].real + 2*np.real(z[1:] @ np.exp(-1j*ell*np.arange(1, 3)))
 For a relative signal, divide by `area @ k[:, 0]` if positive. Dividing
 by the instantaneous visible area instead mixes harmonics. Keep the
 factor of two only for positive m. The formula integrates point elements
-in phase. Check the spatial sampling and limb law separately. Inclination
-zero gives no modulation. Near a grazing boundary tiny coefficients can
-lose relative precision. A projected log pressure is a map diagnostic.
-Predicting spectral lines requires the local intensity and velocity.
+in phase. Check the spatial sampling and limb law separately.
+
+Viewed from either pole, the signal is constant. For an element visible
+throughout a rotation, the weight is a polynomial in `cos(alpha)` of
+degree at most three. Harmonics above three vanish exactly. Without limb
+darkening even the second harmonic vanishes. Partial visibility can
+generate higher harmonics. Near a grazing boundary tiny coefficients can
+lose relative precision.
+
+A projected log pressure is a map diagnostic. Predicting spectral lines
+requires the local intensity and velocity.
 
 Run `python -m pytest -q methods/visible_modes` from the repository root.
 The [numerical checks](../../mceg/contracts/visible_modes.yaml) use NumPy.
