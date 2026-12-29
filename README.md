@@ -143,6 +143,8 @@ The [third Cleanup](cleanup/2026-12-25-intervals.md) recovered the probability
 of thin Gaussian rectangles and compared two stellar contamination bounds.
 The [fourth Cleanup](cleanup/2026-12-28.md) recovered optically thin
 emission and checked the angular intensity behind a flux sum.
+The [fifth Cleanup](cleanup/2026-12-29.md) traced a dominant surface
+mode through disk integration and restored exact zeros in visibility harmonics.
 
 ## Sharing with ExoFamily and OrthRAMP
 

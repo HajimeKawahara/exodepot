@@ -5,13 +5,13 @@ model:
   description: Fourier moments of projected area with quadratic limb darkening on a rigid sphere.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 6be6bcc66c1056738f675f3efd43a8d7251a7e97
+    revision: 79a439283a6c1384dc9c09573d06ddf67fc202ce
     entry_points: [methods/visible_modes/visible_modes.py:visibility]
 assumptions:
   - statement: Fixed inclination, point elements, radians and a longitude-independent quadratic limb law.
     evidence: [fixture]
 limitations:
-  - statement: No occultation, line shifts or spectral response. Tiny moments near grazing incidence can lose relative precision. Check spatial quadrature separately.
+  - statement: No occultation, line shifts or spectral response. Tiny moments near grazing incidence can lose even their sign. Check spatial quadrature separately.
     evidence: [fixture]
 domains:
   - kind: scientific_applicability
@@ -23,19 +23,20 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/visible_modes/visible_modes.py: f1db50a7c06ca0a1f2d5b9fd822abb570ee278dd844cffacbd65815ebef5f66c
+      methods/visible_modes/visible_modes.py: d0578c69a9da3e6fb01734c35b8d36f390748524c10b694c3450ebd9fcb0eb63
 contexts:
   - id: cpu
-    scope: &scope Equatorial, polar and partly visible elements and a synthetic set of 17 weighted points up to harmonic six.
+    scope: &scope Both pole-on views, equatorial and partly visible elements, a fully visible cubic weight and 17 weighted points through harmonic six.
     settings:
+      python: "3.12.7"
       numpy: "2.1.0"
       rerun: python -m pytest -q methods/visible_modes
 claims:
   - id: moments
-    revision: "1"
+    revision: "2"
     kind: numerical_verification
     scope: *scope
-    statement: The analytic visibility moments match closed limits and direct rotation in the stated phase convention.
+    statement: The moments agree with direct rotation and analytic limits, including exact zeros above the polynomial degree for the tested full turns.
 evidence:
   - id: fixture
     kind: numerical_test
@@ -43,11 +44,11 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Four CPU tests passed. Complex moments agree with 65536 direct phases to absolute tolerance 5e-10 in the synthetic example.
+    summary: &result Five CPU tests passed. Both pole-on views have zero modulation. The cubic has exact zeros at orders four through six. Complex moments agree with 65536 direct phases to absolute tolerance 5e-10.
     sources: [&driver methods/visible_modes/test_visible_modes.py]
     artifacts:
       - source: *driver
-        sha256: 7f733a44fe9ee5a08eff2130a42914c2cf08fee91f11cfb23cebff83f9b2eb8c
+        sha256: 41b2f2dc6356920567b818a275e4b1045f79a87c0afdf63613a2ca317dc08e99
     provenance:
       role: primary
       location: *driver
@@ -57,16 +58,16 @@ evidence:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &test Compare known moments and a direct discrete Fourier transform with signed pixel weights.
+        method: &test Compare polar limits, a cosine expansion of the cubic and a direct discrete Fourier transform with signed pixel weights.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: moments
-    claim_revision: "1"
+    claim_revision: "2"
     subject: code
     context: cpu
-    method: {id: direct, revision: "1", description: *test}
+    method: {id: direct, revision: "2", description: *test}
     evidence: [fixture]
     status: supported
     reasons: [*result]
