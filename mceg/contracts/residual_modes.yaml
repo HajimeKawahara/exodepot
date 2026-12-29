@@ -1,0 +1,72 @@
+schema_version: "0.6"
+model:
+  id: exodepot.residual_modes
+  name: Residual modes after a linear template fit
+  description: Decompose the covariance remaining after ordinary least squares.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 2d7532b995408bf2183658238b8b05d603c4930e
+    entry_points: [methods/residual_modes/residual_modes.py:residual_modes]
+assumptions:
+  - statement: The design has independent columns. Rows use the Euclidean inner product.
+    evidence: [synthetic]
+limitations:
+  - statement: Truncation near repeated eigenvalues can split an arbitrary subspace. The modes alone do not specify conditional probabilities.
+    evidence: [synthetic]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic tests only. Prediction depends on the forward operator.
+    evidence: [synthetic]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/residual_modes/residual_modes.py: 84702109a4c4914983cbd904d84bd1d64e2ca107338fd16a24b7007d675ea956
+contexts:
+  - id: cpu
+    scope: &scope Rectangular roots, repeated variances, absent and exhaustive designs, and invalid input.
+    settings:
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/residual_modes
+claims:
+  - id: decomposition
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: The modes reconstruct the projected covariance and the variance tail gives the residual squared norm for the checked roots.
+evidence:
+  - id: synthetic
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed. The largest allowed orthogonality error was 1e-13 and reconstruction used an absolute tolerance of 2e-13 with the NumPy relative tolerance.
+    sources: [&test methods/residual_modes/test_residual_modes.py]
+    artifacts:
+      - source: *test
+        sha256: dcbc35653aa27fa57ed64be08d1a80b61497881a7b0176b0ce2b6644fc2cf55c
+    provenance:
+      role: primary
+      location: *test
+      inspection: inspected
+      note: Reviewed and ran the implementation and test on synthetic matrices.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &review Compare to a least-squares residual matrix and its covariance. Compare projectors after changing the template basis.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: decomposition
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: numerical, revision: "1", description: *review}
+    evidence: [synthetic]
+    status: supported
+    reasons: [*result]
