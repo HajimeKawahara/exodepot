@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.hemisphere_chords
+  name: Hemisphere crossings along straight rays
+  description: Collapse constant signs and integrate boundary crossings over isotropic axes or fixed forward rings.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 869e8eaae617710493a46e54819cbcbd56fe39cf
+    entry_points: [methods/hemisphere_chords/chords.py:hemisphere_chords]
+assumptions:
+  - statement: One plane through the center. Positive impact and sign-only orientation dependence.
+    evidence: [test]
+limitations:
+  - statement: Representative directions cannot integrate independent angular variation. Refine for sharp functions of crossing point.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic geometry only. No physical transfer model evaluated here.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/hemisphere_chords/chords.py: cf9c587e878efb7c0f0ccd0f54fd11d17205ca1495bd717e462e9fff847829a7
+contexts:
+  - id: cpu
+    scope: &scope "Three isotropic chords at order 48 and five polar cosines at order 24 on four impacts."
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/hemisphere_chords/test_chords.py
+claims:
+  - id: moments
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The first two positive-length moments agree with independent isotropic integrals within 2e-11 and ring counts within 1e-8 in absolute value.
+evidence:
+  - id: test
+    kind: numerical_test
+    subject: code
+    context: cpu
+    result: passed
+    scope: *scope
+    summary: &result Nine tests passed, including crossing weights, invalid intervals and near-axis projections.
+    sources: [&test methods/hemisphere_chords/test_chords.py]
+    artifacts:
+      - source: *test
+        sha256: 1f501bf8034b295c81d4ec60582f5fb73b76783fc4289cb716c0286522969dac
+    provenance:
+      role: primary
+      location: *test
+      inspection: inspected
+      note: Ran the tests on CPU and inspected both independent references.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare pairwise sign probabilities and an independent 131072-point azimuth grid.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: moments
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
