@@ -1,0 +1,65 @@
+schema_version: "0.6"
+model:
+  id: exodepot.shaped_overturning
+  name: Ray projection of an angularly weighted circulation
+  description: Separate angular shape and radial shell coefficients while preserving steady mass flux.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 3bcc3be1baff9ef7b9bc7fd401ee496962145a5d
+    entry_points: [methods/shaped_overturning/projection.py:project]
+assumptions:
+  - statement: A differentiable weight and its derivative are shared across shells. Each straight segment lies within one cell.
+    evidence: [segments]
+limitations:
+  - statement: Thin angular features can require finer quadrature. No dynamics or radiative averaging was tested.
+    evidence: [segments]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic geometry only, evidence: [segments]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/shaped_overturning/projection.py: d57cc8dbe94eeade4079ca231c9a90c3db5cf8a36a6bc612b308ee27bbd3b069
+      methods/spherical_overturning/flow.py: 572554f96d74d40fc9776c0f3a8cb6c03379e0e94cc0dce908a54d66e0897d20
+contexts:
+  - id: synthetic
+    scope: &scope Three shells with a quadratic weight, two off-center segments with constant and quadratic weights
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/shaped_overturning
+claims:
+  - id: projection
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: Cap flux discrepancies are below 1e-13 and the 20-node mean velocities agree with adaptive Cartesian integrals to 1e-12 absolute.
+evidence:
+  - id: segments
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: synthetic
+    scope: *scope
+    summary: Four tests passed, including a pole, an origin crossing and invalid axis projections.
+    sources: [&test methods/shaped_overturning/test_projection.py]
+    artifacts: [{source: *test, sha256: b773dcbcd8385afce8f04dd6756e2e03c103c5d542b505caed696fdc31d2c02e}]
+    provenance:
+      role: primary
+      location: *test
+      inspection: inspected
+      note: Checked spherical face fluxes against conical sides and a complex-step derivative in the velocity integral.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: projection
+    claim_revision: "1"
+    subject: code
+    context: synthetic
+    method: {id: segment_mean, revision: "1", description: Compare independent quadratures under the stated absolute tolerances.}
+    evidence: [segments]
+    status: supported
+    reasons: [Both reported tolerances hold on the specified synthetic domains.]
