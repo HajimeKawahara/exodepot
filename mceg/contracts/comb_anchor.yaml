@@ -1,0 +1,61 @@
+schema_version: '0.6'
+model:
+  id: exodepot.comb_anchor
+  name: Absolute mode offset for a frequency comb
+  description: Compare integer offsets by Gaussian coincidence with the nearest arc line in log wavelength.
+  implementation: &code
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 901ba368cebc040c2dcb065c2abdd6a59c2c315c
+    entry_points: [methods/comb_anchor/anchor.py:comb_scores]
+subjects:
+  - id: implementation
+    implementation: *code
+    selected_files:
+      methods/comb_anchor/anchor.py: f6746cac299a4d9b41139a0cfc8ebf4faa1d3330ac8a34dcf9db35f8d8b5fae3
+contexts:
+  - id: cpu
+    scope: &scope "Five artificial peaks, six sorted vacuum atlas wavelengths and 25 offsets. One missing match and an independent two-way alias test."
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/comb_anchor/test_anchor.py
+assumptions:
+  - statement: A common integer offset with fixed spacing and origin in Hz. Wavelengths in vacuum nm.
+    evidence: [scan]
+limitations:
+  - statement: Several peaks can share a match. A periodic or dense arc atlas can produce ties.
+    evidence: [scan]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Instrument calibration and misidentified teeth require separate checks., conditions: [], evidence: [scan]}
+claims:
+  - id: calibration
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Search by neighboring wavelengths reproduces exhaustive matching within 1e-8 in score and 1e-8 km/s in signed residual.
+evidence:
+  - id: scan
+    kind: numerical_test
+    result: passed
+    subject: implementation
+    context: cpu
+    scope: *scope
+    summary: &result Eleven tests passed. The full scan recovered offset -4 and the ambiguous example preserved two equal maxima.
+    sources: [&test methods/comb_anchor/test_anchor.py]
+    artifacts: [{source: *test, sha256: 4d718db776cf160bdf46d0a3319f66bc218a2c1d16caa9693fc553bc5e6474ed}]
+    provenance: {role: primary, location: *test, inspection: inspected, note: Ran the synthetic tests on CPU.}
+    reviews:
+      - {actor: ai, human_verification: none, scope: *scope, method: &check Compare every peak against the complete atlas at every candidate and inspect an exact tie.}
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: calibration
+    claim_revision: '1'
+    subject: implementation
+    context: cpu
+    method: {id: direct, revision: '1', description: *check}
+    evidence: [scan]
+    status: supported
+    reasons: [*result]
