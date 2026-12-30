@@ -1,0 +1,76 @@
+schema_version: '0.6'
+model:
+  id: exodepot.stellar_cone
+  name: Incident angular distribution of an offset uniform disk
+  description: Fraction of polar rings inside a cone and solid-angle mean quadrature.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 8331a4146b1ef98424b7b2fdb6d7ad153cf23a45
+    entry_points:
+      - methods/stellar_cone/cone.py:ring_fraction
+      - methods/stellar_cone/cone.py:cone_quadrature
+assumptions:
+  - statement: Uniform circular source. Polar integrand independent of azimuth. Angles in radians.
+    evidence: [test]
+limitations:
+  - statement: The mean quadrature requires a forward cone. Check order convergence for sharp response or grazing rings.
+    evidence: [test]
+domains:
+  - kind: scientific_applicability
+    status: unknown
+    conditions: []
+    description: Synthetic geometry only. Excludes anisotropic brightness.
+    evidence: [test]
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/stellar_cone/cone.py: d7615d80655bfbd9395371bf1e703765038e1f1c4cef08667803f2035b3fe69a
+contexts:
+  - id: cpu
+    scope: &scope "Three ring sweeps and seven forward cones at order 32 including near-pole tangency."
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/stellar_cone/test_cone.py
+claims:
+  - id: angular
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Ring fractions agree with azimuth counts within 2.1e-5 and the first two direction cosine moments with analytic means within 2e-12 in absolute value.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result 10 tests passed, including positivity, polar limits and invalid geometry.
+    sources: [&test methods/stellar_cone/test_cone.py]
+    artifacts:
+      - source: *test
+        sha256: 13ed97259e31dcc0210e0d71e9ec5f149b38b7c8492956abc7f5c0eb3c454f6c
+    provenance:
+      role: primary
+      location: *test
+      inspection: inspected
+      note: Examined the analytic references and executed the tests on CPU.
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare explicit azimuth counts and the rotated first and second moments of a uniform cone.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: angular
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
