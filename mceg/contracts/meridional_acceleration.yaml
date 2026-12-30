@@ -1,0 +1,64 @@
+schema_version: "0.6"
+model:
+  id: exodepot.meridional_acceleration
+  name: Material acceleration in a steady meridional shell
+  description: Include both derivatives of angular concentration and the turning of the spherical basis.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: e69b7c1301fbd820d9e8d15fa81a3e716d8b7f44
+    entry_points: [methods/meridional_acceleration/cell.py:motion]
+assumptions:
+  - statement: The speed coefficient and density are constant in each cell. The angular weight is twice differentiable.
+    evidence: [derivative]
+limitations:
+  - statement: External forces, discontinuities and physical adequacy remain untested.
+    evidence: [derivative]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic velocities only, evidence: [derivative]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/meridional_acceleration/cell.py: 1bf18e98c7536e0f699187ca7a46d01c4d2baa94bd55d1ac36fadeddb94618ef
+      methods/shaped_overturning/projection.py: d57cc8dbe94eeade4079ca231c9a90c3db5cf8a36a6bc612b308ee27bbd3b069
+contexts:
+  - id: synthetic
+    scope: &scope Four quadratic-weight samples, uniform flow and both poles
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/meridional_acceleration
+claims:
+  - id: advective
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: The spherical velocity and acceleration agree with Cartesian values within 1e-13 absolute.
+evidence:
+  - id: derivative
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: synthetic
+    scope: *scope
+    summary: Three tests passed including the uniform and polar limits and input rejection.
+    sources: [&test methods/meridional_acceleration/test_cell.py]
+    artifacts: [{source: *test, sha256: 5fad459942c2bfff054808f824683b4df27829b29e8109d7bd2cde1f0ae31208}]
+    provenance:
+      role: primary
+      location: *test
+      inspection: inspected
+      note: Differentiate the explicit Cartesian vector field along its local velocity by complex step.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: advective
+    claim_revision: "1"
+    subject: code
+    context: synthetic
+    method: {id: cartesian, revision: "1", description: Compare the vector derivatives and the analytic limits directly.}
+    evidence: [derivative]
+    status: supported
+    reasons: [All absolute tolerances hold on the stated samples.]
