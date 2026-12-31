@@ -1,0 +1,65 @@
+schema_version: '0.6'
+model:
+  id: exodepot.quadratic_check
+  name: Independent minimum check for pairwise biquadratics
+  description: Combine reweighted grid minima with an explicit curvature allowance for interpolation.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: a84d4c5d324baa4d6ee177ce90b69d7bc8eeae0a
+    entry_points: [methods/quadratic_check/grid.py:lower_minimum]
+assumptions:
+  - statement: A scalar has at most quadratic degree per variable on [-1,1]. Higher than pair interactions are absent.
+    evidence: [test]
+limitations:
+  - statement: Relaxation on a three-cycle can have a gap. Floating point bounds leave interpolation error open.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic examples, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/quadratic_check/grid.py: 282966e2c1f1e405200b69e64cdcce70668e7fd16a417095867419e572cb0752
+contexts:
+  - id: cpu
+    scope: &scope Synthetic boxes with one to three coordinates and up to nine grid intervals per axis
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/quadratic_check
+claims:
+  - id: comparison
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The tested bounds agree with known relaxed optima and do not exceed sampled minima within tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed. A triangle with pairwise anti-alignment can attain minus three in the relaxation.
+    sources: [&driver methods/quadratic_check/test_grid.py]
+    artifacts:
+      - {source: *driver, sha256: bcc673147f4f3b20acbab4ed7bea52802805926f257ad53f935c2e873175e191}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check one-variable and pair curvature and a 141 by 141 independent grid. Compare the recomputed bound and the solver to 1e-10 on random examples.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
