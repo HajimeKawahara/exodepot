@@ -1,0 +1,75 @@
+schema_version: '0.6'
+model:
+  id: exodepot.voigt_stencil
+  name: Voigt opacity on a finite pixel stencil
+  description: Scatter exact sample locations of a finite Voigt profile into a layer by pixel matrix.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 3123fdd8eed9af16c10e7df54e920d6a6d435320
+    entry_points: [methods/voigt_stencil/stencil.py:add_lines]
+assumptions:
+- statement: Fixed integer line assignments and radius. Positive Gaussian standard deviations and nonnegative Lorentz half widths.
+  evidence: [stencil]
+limitations:
+- statement: Wing omission and moving membership are outside these checks. Test the cutoff on the intended observable.
+  evidence: [stencil]
+domains:
+- kind: scientific_applicability
+  status: unknown
+  conditions: []
+  description: Synthetic two-layer spectra in double precision on CPU.
+  evidence: [stencil]
+subjects:
+- id: code
+  implementation: *impl
+  selected_files:
+    methods/voigt_stencil/stencil.py: 9e84d57d0757dd6b85971a35513bbeead8c5ab2591f7240aca28fa23d41311bf
+contexts:
+- id: synthetic
+  scope: &scope Nine lines on a descending grid with overlaps, fractional offsets and exterior centers.
+  settings:
+    python: 3.12.2
+    jax: 0.10.0
+    exojax: 2.4.1.dev127+gcde2bda1f
+    numpy: 2.1.0
+    scipy: 1.17.1
+    pytest: 8.3.3
+    rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/voigt_stencil
+claims:
+- id: profile
+  revision: '1'
+  kind: numerical_verification
+  scope: *scope
+  statement: The stencil matches masked SciPy at the tested radii and matches dense ExoJAX when all grid samples are inside.
+evidence:
+- id: stencil
+  kind: numerical_test
+  result: passed
+  subject: code
+  context: synthetic
+  scope: *scope
+  summary: Five tests pass for radii 0, 5 and 90, chunking, a fixed-stencil derivative and invalid layouts.
+  sources: [methods/voigt_stencil/test_stencil.py]
+  artifacts:
+  - source: methods/voigt_stencil/test_stencil.py
+    sha256: 7a7903aeb19cb9b59f736e0d07a25d42918c8a50dfa807ce123ae79d0ea97b7a
+  provenance:
+    role: primary
+    location: methods/voigt_stencil/test_stencil.py
+    inspection: inspected
+    note: A dense integer mask is independent of scatter and clipping.
+assessments:
+- id: checked
+  kind: evidence_support
+  origin: reviewed
+  claim: profile
+  claim_revision: '1'
+  subject: code
+  context: synthetic
+  method:
+    id: masked
+    revision: '1'
+    description: Compare after including a common nonzero background and verify a central finite difference.
+  evidence: [stencil]
+  status: supported
+  reasons: [Relative tolerances of 3e-6 for masked SciPy and 1e-11 for dense ExoJAX pass on these samples.]
