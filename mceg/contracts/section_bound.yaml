@@ -1,0 +1,65 @@
+schema_version: '0.6'
+model:
+  id: exodepot.section_bound
+  name: Lower bound on a maximum over centered three-knot sections
+  description: Combine Bernstein control values with consistent pair marginals in a linear relaxation.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: f6a351ceb1f8e2696d073b99ebc2d99d2724155e
+    entry_points: [methods/section_bound/relax.py:lower_bound]
+assumptions:
+  - statement: The box has knots at minus one, zero and one. Selected pair grids are complete. Higher interactions are absent.
+    evidence: [test]
+limitations:
+  - statement: Relaxation on a three-cycle can have a gap. Floating point bounds leave interpolation error open.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic examples, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/section_bound/relax.py: 264ddb62e4b244b0e7bb6f9b53ad7fd144a43429155d182c017a39c73412783b
+contexts:
+  - id: cpu
+    scope: &scope Synthetic one to three dimensional boxes with up to four outputs and up to four pieces per axis
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/section_bound
+claims:
+  - id: comparison
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The tested bounds agree with known relaxed optima and do not exceed sampled minima within tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed. A triangle with pairwise anti-alignment can attain minus three in the relaxation.
+    sources: [&driver methods/section_bound/test_relax.py]
+    artifacts:
+      - {source: *driver, sha256: 2ca8edbab5fbc4b6b2a9a42eb1f22624b4bb4104144ec1c6478cd652d00799a5}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare analytic relaxations and a 91 by 91 independent grid. Check the dual reconstruction to 1e-10 on random biquadratics.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
