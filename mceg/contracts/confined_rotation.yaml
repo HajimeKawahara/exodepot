@@ -1,0 +1,80 @@
+schema_version: '0.6'
+model:
+  id: exodepot.confined_rotation
+  name: Confined rotation on a sphere
+  description: Smoothly close a horizontal current at the edge of a spherical cap.
+  implementation: &id001
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ef19dc2d4980a87f49908bbf6e408af77a42c020
+    entry_points:
+    - methods/confined_rotation/field.py:rotation
+assumptions:
+- statement: Radial density, two fixed unit axes and a twice differentiable cap function of the direction cosine.
+  evidence:
+  - derivative
+limitations:
+- statement: Numerical checks alone. Angular density gradients and actual driving are outside the model.
+  evidence:
+  - derivative
+domains:
+- kind: scientific_applicability
+  status: unknown
+  conditions: []
+  description: Synthetic velocities only
+  evidence:
+  - derivative
+subjects:
+- id: code
+  implementation: *id001
+  selected_files:
+    methods/confined_rotation/field.py: 33ee0e85159bbb1607103d6bf0c1a3b8477157294fc907184e6719ca77e92a0a
+contexts:
+- id: synthetic
+  scope: Rigid rotation, edge and exterior limits and 96 off-axis samples of a cubic taper.
+  settings:
+    python: 3.12.2
+    numpy: 2.1.0
+    pytest: 8.3.3
+    rerun: python -m pytest -q methods/confined_rotation
+claims:
+- id: advective
+  revision: '1'
+  kind: numerical_verification
+  scope: Rigid rotation, edge and exterior limits and 96 off-axis samples of a cubic taper.
+  statement: Cartesian divergence and directional derivative discrepancies are below 1e-9 in the tapered examples
+    and the limiting checks pass.
+evidence:
+- id: derivative
+  kind: numerical_test
+  result: passed
+  subject: code
+  context: synthetic
+  scope: Rigid rotation, edge and exterior limits and 96 off-axis samples of a cubic taper.
+  summary: Three tests pass including tangency, centered differences, rigid motion and invalid inputs.
+  sources:
+  - methods/confined_rotation/test_field.py
+  artifacts:
+  - source: methods/confined_rotation/test_field.py
+    sha256: a1d1d61bc360fc878b380fbae3c84136c36cc1eff814fbf4f2cf7a951357dc85
+  provenance:
+    role: primary
+    location: methods/confined_rotation/test_field.py
+    inspection: inspected
+    note: Use independent coordinate directions and a nonzero background velocity for the directional derivative.
+assessments:
+- id: checked
+  kind: evidence_support
+  origin: reviewed
+  claim: advective
+  claim_revision: '1'
+  subject: code
+  context: synthetic
+  method:
+    id: cartesian
+    revision: '1'
+    description: Check Cartesian differences and the rigid and sealed limits.
+  evidence:
+  - derivative
+  status: supported
+  reasons:
+  - All absolute tolerances hold on the stated samples.
