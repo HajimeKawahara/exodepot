@@ -1,0 +1,65 @@
+schema_version: '0.6'
+model:
+  id: exodepot.trail_holdout
+  name: Conditional residuals on a moving mask
+  description: Eliminate the temporal trend to evaluate a two-way prediction and its Gram matrix.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: e3e5d310620f99efa706de8812562b9875dc5cb3
+    entry_points: [methods/trail_holdout/trail.py:holdout]
+assumptions:
+  - statement: The complete array has unit independent errors after separable whitening.
+    evidence: [test]
+limitations:
+  - statement: Mask and trend spaces are fixed. Loss of rank can make a held prediction unidentified.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic inputs, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/trail_holdout/trail.py: f6074ed510c2420b251aa412ecd44d8989f70901c7090d0a6e67228739ef0347
+contexts:
+  - id: cpu
+    scope: &scope Four channels with moving gaps on 12 by 17 and 9 by 8 arrays
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/trail_holdout/test_trail.py
+claims:
+  - id: comparison
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Training residuals, held Gram matrices and log precision determinants agree with explicit least squares refits.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including disconnected masks and invariance of the prediction to changes in the gap.
+    sources: [&driver methods/trail_holdout/test_trail.py]
+    artifacts:
+      - {source: *driver, sha256: 4e2f4f72e9e9afba366e73c5eb3c22fa488c8e56c9695d7f39022fda92c87e29}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare explicit Kronecker designs and dense predictive covariances using NumPy allclose with atol 1e-10 and rtol 1e-7.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

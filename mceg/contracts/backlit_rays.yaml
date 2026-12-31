@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.backlit_rays
+  name: Doubly shifted foreground and source rays
+  description: Multiply the local specific intensity with a separate foreground loss before integrating.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: e3e5d310620f99efa706de8812562b9875dc5cb3
+    entry_points: [methods/backlit_rays/backlit.py:backlit_sum]
+assumptions:
+  - statement: All spectra share one log spacing and each component has one shift per ray.
+    evidence: [test]
+limitations:
+  - statement: Foreground loss vanishes outside its grid. Local intensities need padding.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic inputs, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/backlit_rays/backlit.py: 3973cc804efe9c69d844abec6f8acb66a1949057d51684d0a3e57d27d7103e5e
+contexts:
+  - id: cpu
+    scope: &scope Six rays in two bands at half-unit spacing with singleton and multi-point axes
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      numba: "0.61.0"
+      rerun: python -m pytest -q methods/backlit_rays/test_backlit.py
+claims:
+  - id: comparison
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Loss agrees with direct trilinear source interpolation and separate foreground interpolation.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including displaced impulses, disjoint windows and invalid inputs.
+    sources: [&driver methods/backlit_rays/test_backlit.py]
+    artifacts:
+      - {source: *driver, sha256: a2eb8abef2112b06057e932618c9f7eb48e422611f60474d52ee2d717c907c02}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare SciPy RegularGridInterpolator and NumPy interpolation at absolute tolerance 2e-14, including all endpoints.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
