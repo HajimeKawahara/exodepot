@@ -1,0 +1,83 @@
+schema_version: '0.6'
+model:
+  id: exodepot.continuous_overturning
+  name: Continuous meridional flow in spherical shells
+  description: Preserve pressure drops and seal the normal mass flux at both boundaries.
+  implementation: &id001
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 08b02badaa28ceca9f0287ecfb3f0057baf76975
+    entry_points:
+    - methods/continuous_overturning/continuous.py:ContinuousFlow
+assumptions:
+- statement: Positive stratification reconstruction, monopole hydrostatics, smooth angular weight and piecewise radial
+    derivatives.
+  evidence:
+  - derivative
+limitations:
+- statement: Stability and physical force balance remain untested. Large contrasts can require mesh refinement.
+  evidence:
+  - derivative
+domains:
+- kind: scientific_applicability
+  status: unknown
+  conditions: []
+  description: Synthetic velocities only
+  evidence:
+  - derivative
+subjects:
+- id: code
+  implementation: *id001
+  selected_files:
+    methods/meridional_acceleration/cell.py: 1bf18e98c7536e0f699187ca7a46d01c4d2baa94bd55d1ac36fadeddb94618ef
+    methods/shaped_overturning/projection.py: d57cc8dbe94eeade4079ca231c9a90c3db5cf8a36a6bc612b308ee27bbd3b069
+    methods/continuous_overturning/continuous.py: 861420496b7e0d0887df2d719f11796eee4c687bff3df244200d3d4ee4e6bdf0
+contexts:
+- id: synthetic
+  scope: Four pressure cells, a uniform limit and four off-face acceleration probes
+  settings:
+    python: 3.12.2
+    numpy: 2.1.0
+    pytest: 8.3.3
+    rerun: python -m pytest -q methods/continuous_overturning
+    scipy: 1.17.1
+claims:
+- id: advective
+  revision: '1'
+  kind: numerical_verification
+  scope: Four pressure cells, a uniform limit and four off-face acceleration probes
+  statement: Pressure and flux integrals agree within 1e-13 absolute and accelerations within 1e-9 absolute.
+evidence:
+- id: derivative
+  kind: numerical_test
+  result: passed
+  subject: code
+  context: synthetic
+  scope: Four pressure cells, a uniform limit and four off-face acceleration probes
+  summary: Three tests passed including interior continuity, positive reconstruction rejection and sealed faces.
+  sources:
+  - methods/continuous_overturning/test_continuous.py
+  artifacts:
+  - source: methods/continuous_overturning/test_continuous.py
+    sha256: 57c958f494c13fe98664ae0458b7f430494d0761d712fd9dc2fba03a5856c637
+  provenance:
+    role: primary
+    location: methods/continuous_overturning/test_continuous.py
+    inspection: inspected
+    note: Compare against adaptive quadrature and a centered Cartesian directional derivative.
+assessments:
+- id: checked
+  kind: evidence_support
+  origin: reviewed
+  claim: advective
+  claim_revision: '1'
+  subject: code
+  context: synthetic
+  method:
+    id: cartesian
+    revision: '1'
+    description: Compare the vector derivatives and the analytic limits directly.
+  evidence:
+  - derivative
+  status: supported
+  reasons:
+  - All absolute tolerances hold on the stated samples.
