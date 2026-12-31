@@ -1,0 +1,72 @@
+schema_version: '0.6'
+model:
+  id: exodepot.adiabatic_gradient
+  name: Adiabatic gradient from a thermodynamic state callback
+  description: Compare constant-entropy temperature slopes computed with enthalpy and volume derivatives.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 120fe1db9f026bf0a67d73ec3a7bdfc533942201
+    entry_points: [methods/adiabatic_gradient/gradient.py:gradient]
+assumptions:
+- statement: Use a smooth single phase at positive temperature and pressure with a common conserved mass basis.
+  evidence: [synthetic]
+limitations:
+- statement: Shared heat capacity errors can escape the comparison. A gradient alone cannot establish stability.
+  evidence: [synthetic]
+domains:
+- kind: scientific_applicability
+  status: unknown
+  conditions: []
+  description: Synthetic derivatives in double precision. No equation of state is validated for a particular atmosphere.
+  evidence: [synthetic]
+subjects:
+- id: code
+  implementation: *impl
+  selected_files:
+    methods/adiabatic_gradient/gradient.py: 1ee13934dead3c28157ff23dd13c085df1654b14d1665af6e2e866da41433c55
+contexts:
+- id: analytic
+  scope: &scope Dry gas and an expanding fluid with a known entropy, a deliberately inconsistent pair, and invalid inputs.
+  settings:
+    python: 3.12.2
+    numpy: 2.1.0
+    pytest: 8.3.3
+    rerun: python -m pytest -q methods/adiabatic_gradient
+claims:
+- id: gradient
+  revision: '1'
+  kind: numerical_verification
+  scope: *scope
+  statement: Both estimates recover the two analytic slopes and disagree on the tested inconsistent pair.
+evidence:
+- id: synthetic
+  kind: numerical_test
+  result: passed
+  subject: code
+  context: analytic
+  scope: *scope
+  summary: Four tests pass. Reducing the log step from 0.02 to 0.005 reduces both maximum errors more than fifteenfold for the expanding fluid.
+  sources: [methods/adiabatic_gradient/test_gradient.py]
+  artifacts:
+  - source: methods/adiabatic_gradient/test_gradient.py
+    sha256: 852f6651806346eecabd9c85cb9a50386056a44c2d8136958562d283d9b63464
+  provenance:
+    role: primary
+    location: methods/adiabatic_gradient/test_gradient.py
+    inspection: inspected
+    note: The expanding fluid reference uses derivatives of an analytic entropy.
+assessments:
+- id: checked
+  kind: evidence_support
+  origin: reviewed
+  claim: gradient
+  claim_revision: '1'
+  subject: code
+  context: analytic
+  method:
+    id: compare
+    revision: '1'
+    description: Compare to exact values at two log steps and check the effect of an inconsistent enthalpy.
+  evidence: [synthetic]
+  status: supported
+  reasons: [Relative tolerances of 3e-9 for the dry slope and 6e-6 at the finer expanding fluid step pass.]
