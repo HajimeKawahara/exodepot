@@ -1,0 +1,73 @@
+schema_version: '0.6'
+model:
+  id: exodepot.disk_doppler
+  name: Body-frame rotation on a partially illuminated disk
+  description: Project rotation and retain the surface normals in a shared Cartesian frame.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: bad805ab689064011a6860490c553c627520d373
+    entry_points: [methods/disk_doppler/orbit.py:disk_velocity]
+assumptions:
+- statement: Three nonzero real directions, distant observer and incident beam, unit spherical emitter.
+  evidence: [synthetic]
+limitations:
+- statement: No eclipses or incident Doppler leg. Full-phase azimuth is arbitrary. Sharp maps need order tests.
+  evidence: [synthetic]
+domains:
+- kind: scientific_applicability
+  status: unknown
+  conditions: []
+  description: Synthetic sphere and kinematics only.
+  evidence: [synthetic]
+subjects:
+- id: code
+  implementation: *impl
+  selected_files:
+    methods/disk_doppler/orbit.py: 596bbc4070b4164ea463e8116fa2b21c4280aed292e33c20a832dd7eaca65886
+    methods/illuminated_disk/lune.py: 6abb52c9056bd5de841b996e8c649ca75b5500935deef286b63afae51ef72403
+contexts:
+- id: sphere
+  scope: &scope Orthogonal views, full and new phases, nearly parallel vectors and 20 random oblique geometries.
+  settings:
+    python: 3.12.2
+    numpy: 2.1.0
+    pytest: 8.3.3
+    rerun: python -m pytest -q methods/disk_doppler
+claims:
+- id: sign
+  revision: '1'
+  kind: numerical_verification
+  scope: *scope
+  statement: The recession field recovers the projected first and second moments and direct cross products.
+evidence:
+- id: synthetic
+  kind: numerical_test
+  result: passed
+  subject: code
+  context: sphere
+  scope: *scope
+  summary: Five tests pass. The unit-speed full-phase second moment is 0.25. The two half-disk first moments have opposite signs.
+  sources: [methods/disk_doppler/test_orbit.py]
+  artifacts:
+  - source: methods/disk_doppler/test_orbit.py
+    sha256: 0fdcff32e3c211a6564ad9454e43331886eb0c18dff015ed3c62c92c8e3842ef
+  provenance:
+    role: primary
+    location: methods/disk_doppler/test_orbit.py
+    inspection: inspected
+    note: Integrate the moments and independently project the local rigid-body velocity.
+assessments:
+- id: checked
+  kind: evidence_support
+  origin: reviewed
+  claim: sign
+  claim_revision: '1'
+  subject: code
+  context: sphere
+  method:
+    id: sphere
+    revision: '1'
+    description: Check half-disk centroid, second moment, spin reversal, pole-on limit and oblique normals.
+  evidence: [synthetic]
+  status: supported
+  reasons: [Absolute tolerance 1e-14 plus NumPy allclose relative tolerance for nonzero references.]
