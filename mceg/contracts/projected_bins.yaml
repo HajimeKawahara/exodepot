@@ -1,0 +1,73 @@
+schema_version: '0.6'
+model:
+  id: exodepot.projected_bins
+  name: Covariance of disjoint sums after two-sided projection
+  description: Propagate white errors through row and column nuisance removal before binning.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: a70f0c66b2bbdcf03ac71a42bb779637be4d8860
+    entry_points: [methods/projected_bins/propagate.py:covariance]
+assumptions:
+- statement: Unit independent noise, fixed orthonormal nuisance columns, finite real weights and disjoint bin membership.
+  evidence: [synthetic]
+limitations:
+- statement: Adaptive filters induce additional uncertainty. Null modes can lose precision through cancellation.
+  evidence: [synthetic]
+domains:
+- kind: scientific_applicability
+  status: unknown
+  conditions: []
+  description: Synthetic matrices only. No instrumental covariance or physical interpretation is certified.
+  evidence: [synthetic]
+subjects:
+- id: code
+  implementation: *impl
+  selected_files:
+    methods/projected_bins/propagate.py: c451e8ccefc54bc3b7f96de8b455edeb0d1b076131e9cb7c74d1945e92c5d8e5
+contexts:
+- id: white
+  scope: &scope Four rank combinations for a seven by twelve array, demeaning, omitted samples, empty bins and invalid inputs.
+  settings:
+    python: 3.12.2
+    numpy: 2.1.0
+    scipy: 1.17.1
+    pytest: 8.3.3
+    rerun: python -m pytest -q methods/projected_bins
+claims:
+- id: propagation
+  revision: '1'
+  kind: numerical_verification
+  scope: *scope
+  statement: The sparse contractions recover the dense projected covariance and the analytic mean-subtraction example.
+evidence:
+- id: synthetic
+  kind: numerical_test
+  result: passed
+  subject: code
+  context: white
+  scope: *scope
+  summary: Six tests pass. The disjoint sums in the analytic example have covariance minus one half.
+  sources: [methods/projected_bins/test_propagate.py]
+  artifacts:
+  - source: methods/projected_bins/test_propagate.py
+    sha256: daad91424824329f639998fa100b5437afe9bb50e341f7e413f4346996fda61f
+  provenance:
+    role: primary
+    location: methods/projected_bins/test_propagate.py
+    inspection: inspected
+    note: The dense reference explicitly projects all samples using the Kronecker product.
+assessments:
+- id: checked
+  kind: evidence_support
+  origin: reviewed
+  claim: propagation
+  claim_revision: '1'
+  subject: code
+  context: white
+  method:
+    id: compare
+    revision: '1'
+    description: Compare projected weight Gram matrices and the demeaning reference. Check empty and invalid bins.
+  evidence: [synthetic]
+  status: supported
+  reasons: [The dense comparisons pass absolute and relative tolerances of 2e-13.]
