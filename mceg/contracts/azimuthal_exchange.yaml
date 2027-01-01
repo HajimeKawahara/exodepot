@@ -1,0 +1,57 @@
+schema_version: '0.6'
+model:
+  id: exodepot.azimuthal_exchange
+  name: One-way flux through a ring
+  description: Resolve reversing currents before assembling a closed material exchange operator.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: cce79ee9be81cfe2007969149b405658470b216b
+    entry_points: [methods/azimuthal_exchange/exchange.py:currents, methods/azimuthal_exchange/exchange.py:generator]
+assumptions:
+  - statement: Constant plus a first harmonic in azimuth with uniform angular integration and well mixed cells.
+    evidence: [test]
+limitations:
+  - statement: A higher harmonic or an azimuth-dependent transported state requires another integral.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic periodic currents, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/azimuthal_exchange/exchange.py: b259fde3fdb515c84568355f264c7335695c0c4da9eee4c20733d6d328a86154
+contexts:
+  - id: cpu
+    scope: &scope Analytic limits and a synthetic directed cycle with unequal cell inventories
+    settings: {python: "3.12.2", rerun: python -m pytest -q methods/azimuthal_exchange}
+claims:
+  - {id: comparison, revision: '1', kind: numerical_verification, scope: *scope, statement: The integrated currents recover quadrature and the closed operator conserves an advected fraction weighted by carrier inventory.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Ten tests passed including quadrature at relative tolerance 2e-14 and cycle invariants to absolute tolerance 1e-15.
+    sources: [&driver methods/azimuthal_exchange/test_exchange.py]
+    artifacts:
+      - {source: *driver, sha256: be5ff4ea4042ec7455ffee9e57c83acc8a61700cae7241a684de9a7681306188}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU examples only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with direct quadrature, limiting currents and a conservative cycle.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
