@@ -1,0 +1,65 @@
+schema_version: '0.6'
+model:
+  id: exodepot.nodal_projection
+  name: Transit axes under nodal precession
+  description: Signed impact parameter, projected obliquity and sky axes for a prescribed rotation.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 617598e4efa2adc845fd73584559c2909089464e
+    entry_points: [methods/nodal_projection/nodal.py:project]
+assumptions:
+  - statement: Unit angular momenta, observer on positive z, circular orbit, rotations about a fixed spin in radians.
+    evidence: [test]
+limitations:
+  - statement: Singular for projected poles of zero length. Tested only on synthetic geometry. No inference of precession rates or light curves.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic axes, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/nodal_projection/nodal.py: c99284d050818eccc1544816d6510a886b5a27fde88609de9a7c5edf0131ef1b
+contexts:
+  - id: cpu
+    scope: &scope Two inclined examples, a transverse spin example and invalid directions
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/nodal_projection
+claims:
+  - id: geometry
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The tested projected trajectories preserve the spin angle and satisfy the stated direction and sign conventions.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed. Pole positions agreed with SciPy rotations to 2e-15 and signed impact derivatives to 3e-11 relative.
+    sources: [&driver methods/nodal_projection/test_nodal.py]
+    artifacts:
+      - {source: *driver, sha256: 6ebffbdf83cc776738bc2617a057b668ff93ecb25f6203cc5b2114165afc274d}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check against rotation vectors, analytic signed motion, periodicity, the projected spin and singular inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: geometry
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
