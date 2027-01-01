@@ -1,0 +1,65 @@
+schema_version: '0.6'
+model:
+  id: exodepot.conditional_gram
+  name: Gaussian prediction from paired Gram matrices
+  description: Predict protected residuals and template responses with shared linear nuisance uncertainty.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 7228f3c3b648a57ab378ed351084513433432e22
+    entry_points: [methods/conditional_gram/transfer.py:predict]
+assumptions:
+  - statement: Matched columns, conditionally independent whitened errors and an isotropic Gaussian prior.
+    evidence: [test]
+limitations:
+  - statement: Degenerate large-scale subtractions can lose precision. Conditional whitening is external.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/conditional_gram/transfer.py: 242b50f2f2c9f76b637f81cfafd1548121bab0edb5cb06c33854bc345d217e45
+contexts:
+  - id: cpu
+    scope: &scope Synthetic designs of 30 training and 14 test rows with a repeated nuisance mode
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/conditional_gram
+claims:
+  - id: predictive
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Test quadratics and covariance log determinants reproduce direct Gaussian conditioning.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed with direct comparisons within 3e-10 at prior scales 0.02, 1 and 4.
+    sources: [&driver methods/conditional_gram/test_transfer.py]
+    artifacts:
+      - {source: *driver, sha256: 335e0da65bdb2731af8f06b2ac02788fc61022993cf42efc711925fc2668d071}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU examples only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with full row covariances. Check injections, zero prior and invalid inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: predictive
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
