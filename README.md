@@ -145,6 +145,8 @@ The [fourth Cleanup](cleanup/2026-12-28.md) recovered optically thin
 emission and checked the angular intensity behind a flux sum.
 The [fifth Cleanup](cleanup/2026-12-29.md) traced a dominant surface
 mode through disk integration and restored exact zeros in visibility harmonics.
+The [sixth Cleanup](cleanup/2027-01-01.md) recovered grazing visibility
+moments and linked residual covariance to prediction errors on a moving trail.
 
 ## Sharing with ExoFamily and OrthRAMP
 

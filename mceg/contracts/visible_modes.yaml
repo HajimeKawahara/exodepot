@@ -5,13 +5,13 @@ model:
   description: Fourier moments of projected area with quadratic limb darkening on a rigid sphere.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 79a439283a6c1384dc9c09573d06ddf67fc202ce
+    revision: d223d65045dfaa3f39aa5f35bd44ab045ba8e1d2
     entry_points: [methods/visible_modes/visible_modes.py:visibility]
 assumptions:
   - statement: Fixed inclination, point elements, radians and a longitude-independent quadratic limb law.
     evidence: [fixture]
 limitations:
-  - statement: No occultation, line shifts or spectral response. Tiny moments near grazing incidence can lose even their sign. Check spatial quadrature separately.
+  - statement: No occultation, line shifts or spectral response. Unresolved geometry and fast oscillations on grazing arcs can still lose precision.
     evidence: [fixture]
 domains:
   - kind: scientific_applicability
@@ -23,20 +23,20 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/visible_modes/visible_modes.py: d0578c69a9da3e6fb01734c35b8d36f390748524c10b694c3450ebd9fcb0eb63
+      methods/visible_modes/visible_modes.py: e41ddf310cf7f556be20dc132ce75a403d50f67c6fb5be417f914754a9877b02
 contexts:
   - id: cpu
-    scope: &scope Both pole-on views, equatorial and partly visible elements, a fully visible cubic weight and 17 weighted points through harmonic six.
+    scope: &scope Both poles, full turns and partial arcs, 17 weighted points through order six, grazing limits at 1e-9 rad and order 25 at 0.002 rad inside the limb.
     settings:
       python: "3.12.7"
       numpy: "2.1.0"
       rerun: python -m pytest -q methods/visible_modes
 claims:
   - id: moments
-    revision: "2"
+    revision: "3"
     kind: numerical_verification
     scope: *scope
-    statement: The moments agree with direct rotation and analytic limits, including exact zeros above the polynomial degree for the tested full turns.
+    statement: The moments agree with direct rotation, full-turn zeros and the leading grazing limits for weights mu, mu squared and mu cubed.
 evidence:
   - id: fixture
     kind: numerical_test
@@ -44,11 +44,11 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Five CPU tests passed. Both pole-on views have zero modulation. The cubic has exact zeros at orders four through six. Complex moments agree with 65536 direct phases to absolute tolerance 5e-10.
+    summary: &result Seven CPU tests passed. The grazing limits agree within 3e-6 relative and order 25 within 1e-10 relative, both with zero absolute tolerance. The cubic mean at 1e-9 rad is 9.89e-33.
     sources: [&driver methods/visible_modes/test_visible_modes.py]
     artifacts:
       - source: *driver
-        sha256: 41b2f2dc6356920567b818a275e4b1045f79a87c0afdf63613a2ca317dc08e99
+        sha256: b017ec130f08c37b3654ff3bfb61b382a448d4ca6591dca642194b32f3ccb65e
     provenance:
       role: primary
       location: *driver
@@ -58,16 +58,16 @@ evidence:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &test Compare polar limits, a cosine expansion of the cubic and a direct discrete Fourier transform with signed pixel weights.
+        method: &test Compare polar limits, a cosine expansion, direct rotation at 65536 phases and the integrals of powers of 1 minus x squared on the scaled half arc.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: moments
-    claim_revision: "2"
+    claim_revision: "3"
     subject: code
     context: cpu
-    method: {id: direct, revision: "2", description: *test}
+    method: {id: direct, revision: "3", description: *test}
     evidence: [fixture]
     status: supported
     reasons: [*result]

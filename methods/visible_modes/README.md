@@ -10,7 +10,7 @@ For `alpha = phi - ell`, set `mu = a + b cos(alpha)` with
 `visibility` returns the mean of this weight times `cos(m alpha)` over
 one turn for m from zero to the requested order. It starts with the
 Fourier integral over the visible arc and multiplies by mu up to three
-times using the cosine product identity. No time sampling is required.
+times using the cosine product identity.
 
 ```python
 import numpy as np
@@ -36,8 +36,16 @@ Viewed from either pole, the signal is constant. For an element visible
 throughout a rotation, the weight is a polynomial in `cos(alpha)` of
 degree at most three. Harmonics above three vanish exactly. Without limb
 darkening even the second harmonic vanishes. Partial visibility can
-generate higher harmonics. Near a grazing boundary tiny coefficients can
-lose relative precision.
+generate higher harmonics.
+
+For visibility over less than 5% of a turn, subtracting nearly equal
+moments can change the sign of the mean. Use the half-angle identity
+from [stellar cone geometry](../stellar_cone/) to evaluate
+`mu = (a+b) - 2*b*sin(alpha/2)**2` on the short arc. A 12-point
+Gauss–Legendre rule integrates from the center to the limb while
+`m*alpha` stays within π. Faster oscillations retain the recurrence
+and can still lose precision. Geometry is unresolved when `a+b` itself
+is dominated by roundoff.
 
 A projected log pressure is a map diagnostic. Predicting spectral lines
 requires the local intensity and velocity.
