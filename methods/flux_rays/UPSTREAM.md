@@ -16,3 +16,14 @@ Show how to check the minimum over [0, 1] at both endpoints and any
 interior stationary point. Compare with direct rays before applying
 rotation. Test realistic source gradients before proposing a different
 interpolator. Clipping would change the integrated flux.
+
+## Can rotation average away the error?
+
+At [d223d65](https://github.com/HajimeKawahara/exodepot/tree/d223d65045dfaa3f39aa5f35bd44ab045ba8e1d2),
+use the same two layers and a surface point with μ = 0.4 + 0.05 cos α.
+For each law divide the intensity by its own value at μ = 1. The mean
+of μ times the normalized two-layer intensity was +0.005397 over 4096
+uniform phases. With [ExoJAX](https://github.com/HajimeKawahara/exojax/blob/a285542ec89aeccf37e393c2f62b35262500869c/src/exojax/postproc/limb_darkening.py)
+on the same CPU setup, the 64-ray quadratic law gave −0.012025.
+Its phase sum agreed with the [visibility moment](../visible_modes/)
+within 1e−13 relative. A full rotation can preserve the wrong sign.

@@ -1,7 +1,7 @@
-# Predict held-out pixels with OrthRAMP
+# Distillation of held-out pixel prediction
 
-[OrthRAMP PR #7](https://github.com/HajimeKawahara/orthramp/pull/7) proposes a
-[four-pixel example](https://github.com/HajimeKawahara/orthramp/blob/ab3eecd0eff6e35f20d9c36d79bfed03758e884d/examples/deleted_blocks.py)
+[OrthRAMP PR #7](https://github.com/HajimeKawahara/orthramp/pull/7) merged a
+[four-pixel example](https://github.com/HajimeKawahara/orthramp/blob/881c0fdad280c11c84b3cd3930c51e991e7eb3e7/examples/deleted_blocks.py)
 using the [existing API](https://github.com/HajimeKawahara/orthramp/blob/06f7e35a13b3f20ff9e7bfb72bbff5462ccb55d1/src/orthramp/core.py).
 The general routine for multiple blocks stays here.
 
@@ -14,7 +14,7 @@ minus predicted value at i, `1/q` is its predictive variance and
 For a block, use [factorize](https://github.com/HajimeKawahara/orthramp/blob/06f7e35a13b3f20ff9e7bfb72bbff5462ccb55d1/src/orthramp/projection.py) once.
 Apply the operator to the original residual and the selected identity
 columns to obtain r and H. Solve (HᵀH)e = Hᵀr. The covariance is (HᵀH)⁻¹.
-In the [correlated fixture](test_deletion.py) at ρ = 0.8, deleting rows
+In the [correlated fixture](../test_deletion.py) at ρ = 0.8, deleting rows
 [9, 2, 4] together gave χ² = 2.93321. Adding their separate scores gave
 2.70976.
 
@@ -33,4 +33,11 @@ Keep a separate conditioning check. With unit noise, residual [0, 1, 0]
 and one design column [1, 1e−6, 0], pixel 0 is resolved for scoring but
 has predictive variance near 1e12. The local deletion guard rejects it.
 Test sensitivity to this threshold before exposing an API. Keep
-[grid averaging](../predictive_grid/) separate.
+[grid averaging](../../predictive_grid/) separate.
+
+## Merge check
+
+At [d223d65](https://github.com/HajimeKawahara/exodepot/tree/d223d65045dfaa3f39aa5f35bd44ab045ba8e1d2)
+with the merged OrthRAMP revision and JAX 0.10.0 on CPU in float64,
+all nine local tests passed. The merged example recovered predictions
+[2, 4] and joint χ² of 31/6. The separate scores summed to 97/21.
