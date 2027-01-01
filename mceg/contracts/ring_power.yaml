@@ -1,0 +1,65 @@
+schema_version: "0.6"
+model:
+  id: exodepot.ring_power
+  name: Longitude power across a ring ensemble
+  description: Measure the pooled reduction in squared residuals for candidate profiles with a signed slope and a free offset on each ring of each map.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 4310d1b3fcff33f22ac6f608c0e1aba36adda789
+    entry_points: [methods/ring_power/ring_power.py:ring_power]
+assumptions:
+  - statement: Real maps with uniform pixel weights within each ring and resolved candidate profiles.
+    evidence: [test]
+limitations:
+  - statement: The score permits a sign reversal on any ring. It measures alignment and cannot test a unique physical interpretation.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic examples only., evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ring_power/ring_power.py: 57ae43865f7aaef37b77d8eb886f72551d61f7252a09c23cf380752ee0be4d73
+contexts:
+  - id: cpu
+    scope: &scope Seventeen synthetic maps, three unequal rings and 21 profiles. Two rings with opposite signs over 121 shifts and a seven-pixel covariance.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/ring_power
+claims:
+  - id: projection
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: Pooled sums of squares agree with direct least squares within 3e-13 absolute error. The phase curve and covariance checks agree within 2e-14.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed, including constant maps and rejection of constant profiles and mismatched shapes.
+    sources: [&driver methods/ring_power/test_ring_power.py]
+    artifacts:
+      - {source: *driver, sha256: 8a738f1ee9ace7482ad07f68bb6313bfa41129e2f8d5b25463013ad493f7d372}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Inspected and ran the NumPy checks on CPU.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare against explicit two-column fits, a squared cosine and the trace of the centered covariance with a directional quadratic form.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: projection
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: reference, revision: "1", description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
