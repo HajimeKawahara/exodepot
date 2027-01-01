@@ -1,0 +1,66 @@
+schema_version: '0.6'
+model:
+  id: exodepot.roche_quadrature
+  name: Projected disk integration on a rotating Roche star
+  description: Positive weights for the full apparent disk in equatorial radius units.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 86589b190159f2a11abe92521593eac5b1296265
+    entry_points: [methods/roche_quadrature/disk.py:disk]
+assumptions:
+  - statement: Smooth intensity, convex limb and rigid rotation with dimensionless parameter from 0 to 0.4.
+    evidence: [test]
+limitations:
+  - statement: Check both orders for each integrand. Occultation masks and narrow features require additional care.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic inputs, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/roche_quadrature/disk.py: d6ecead8d38818776e7d2c72ccc33625b159f5a28df993c7d40f551cf71d7c33
+      methods/roche_limb/limb.py: 71cf1f3141eb0f2c53da0e5c2b1c777003b77f2fcffacc4e11b74108ab1c3834
+      methods/roche_projection/roche.py: d9b91eee75eda04f0be5f48cbcb77179432f09196223d7af7cdf0c46c71eaba5
+contexts:
+  - id: cpu
+    scope: &scope Sphere, axial, edge-on and tilted tests with 16 to 56 radial points and 32 to 224 normals
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/roche_quadrature
+claims:
+  - id: projected
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Projected areas and selected smooth moments agree with their references at the tested orders.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed. Sphere errors below 2e-14, equatorial area within 5e-13 and tilted moment comparisons within 3e-12.
+    sources: [&driver methods/roche_quadrature/test_disk.py]
+    artifacts:
+      - {source: *driver, sha256: 276ee2de398f290aac8e86488a401b371876a9e091693e3f1f4ef43ef70fea6e}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare analytic limits, direct meridian integral, sky rotations, positivity and ray visibility.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: projected
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
