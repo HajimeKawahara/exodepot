@@ -1,0 +1,65 @@
+schema_version: '0.6'
+model:
+  id: exodepot.roche_limb
+  name: Projected limb of a rotating Roche star
+  description: Tangent points indexed by outward normal for contact with an occulting disk.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: da66c27caf89a893c00ae9fa90f3eccfe26dfe53
+    entry_points: [methods/roche_limb/limb.py:tangent]
+assumptions:
+  - statement: Point mass and rigid rotation, dimensionless rotation between 0 and 0.4.
+    evidence: [test]
+limitations:
+  - statement: No intensity law. Check curvature and angular sampling before using inward offsets.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic examples, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/roche_limb/limb.py: 71cf1f3141eb0f2c53da0e5c2b1c777003b77f2fcffacc4e11b74108ab1c3834
+      methods/roche_projection/roche.py: d9b91eee75eda04f0be5f48cbcb77179432f09196223d7af7cdf0c46c71eaba5
+contexts:
+  - id: cpu
+    scope: &scope Axial, spherical and inclined synthetic stars with 512 to 2049 normals for the tilted views
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/roche_limb
+claims:
+  - id: tangent
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The tested tangent points satisfy the potential and direction equations and bracket the visible surface.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed. Inclined potential and normal errors below 2e-14. The independent ray solver changes visibility within 1e-8 equatorial radii on each side.
+    sources: [&driver methods/roche_limb/test_limb.py]
+    artifacts:
+      - {source: *driver, sha256: a93fc9de3bfa4e88585eed19777e4fd20a9206e8f9f39bcc6fe8c50d70f0547e}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare analytic limits, normals, gravity, ray visibility and sampled distance to disk centers displaced by 0.1.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: tangent
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
