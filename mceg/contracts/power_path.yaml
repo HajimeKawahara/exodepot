@@ -1,0 +1,68 @@
+schema_version: '0.6'
+model:
+  id: exodepot.power_path
+  name: Bidirectional predictive ratios
+  description: Estimate a predictive log ratio from fits at successive likelihood powers.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 804cebaa007964ea4471b1856e6a24bf959efe39
+    entry_points: [methods/power_path/ratios.py:power_path]
+assumptions:
+  - statement: Finite unpowered log terms on common support with stationary equal-weight chains per power.
+    evidence: [test]
+limitations:
+  - statement: Agreement does not certify mixing or quadratic error propagation. Simpson quadrature differs from the exact synthetic log ratio.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic cases only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/power_path/ratios.py: 4ff84d41b31369085b966b102c9095220af5701db5e53171a7c10398899e736b
+      methods/paired_prediction/prediction.py: f02a1a3b7dcbe6e47ef4d4c51c2704386ec647d1d670cac7c3e3e6d51c33de34
+      methods/shared_evidence/integrals.py: ecf6b52f196c9a8f70cb280546b8df2a50ee8c8d2a98b6dcb949d79204286a27
+contexts:
+  - id: cpu
+    scope: &scope Exact two-state proportions, irregular powers, a large common shift and input validation
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      rerun: python -m pytest -q methods/power_path
+claims:
+  - id: ratios
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The two stepping-stone directions reproduce the exact two-state ratio and direct log moments.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed. Both exact-frequency estimates give log(5). The coarse Simpson error exceeds 0.001.
+    sources: [&driver methods/power_path/test_ratios.py]
+    artifacts:
+      - source: *driver
+        sha256: 8b385d6a5e2e65bc3778213b3480af180ecb3e526d66db71b71c910df95b49c7
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Ran the CPU tests including the paired prediction tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare endpoint log moments with known ratios and check one batch error and concentration by hand.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: ratios
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
