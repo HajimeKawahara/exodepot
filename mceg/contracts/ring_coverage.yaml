@@ -1,0 +1,65 @@
+schema_version: "0.6"
+model:
+  id: exodepot.ring_coverage
+  name: Longitude coverage between flanking rings
+  description: Measure where a central field exceeds both flanks and the largest gap over a full turn.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 41b34fbe65560926b7a7e22798a745898ef254a4
+    entry_points: [methods/ring_coverage/ring_coverage.py:coverage]
+assumptions:
+  - statement: Three finite ring profiles have distinct angular samples within each ring. Use periodic linear or nearest interpolation.
+    evidence: [test]
+limitations:
+  - statement: Coverage depends on interpolation and cannot resolve subpixel continuity or a wandering ridge.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic circular profiles only., evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ring_coverage/ring_coverage.py: 0d05f0a3675750e9dc9c268a2bc890971a7c27ddb68ec4b5c378f397404d613f
+contexts:
+  - id: cpu
+    scope: &scope Piecewise linear examples and three triples of synthetic fields on irregular grids of 8, 5 and 12 points.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/ring_coverage
+claims:
+  - id: coverage
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: Coverage and the largest gap agree with a dense numerical reference to 8e-5 and 3e-5 turns on the irregular grids.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result All five tests passed, including a gap over longitude zero, a point contact and two interior crossings.
+    sources: [&driver methods/ring_coverage/test_ring_coverage.py]
+    artifacts:
+      - {source: *driver, sha256: 7a798cfa3c188afe424344037e1f1a515347b62db2e0109f43492e741f39bdcc}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the synthetic CPU checks.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare analytic examples and a 100000-point uniform grid with periodic interpolation and direct nearest-center selection.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: coverage
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: intervals, revision: "1", description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
