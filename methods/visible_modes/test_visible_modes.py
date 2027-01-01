@@ -30,6 +30,28 @@ def test_full_turn_cubic():
                                rtol=3e-15, atol=0.)
 
 
+def test_grazing_limit():
+    inc, delta = np.pi/6, 1e-9
+    theta = inc + np.pi/2 - delta
+    # On a shrinking half arc of width h, mu(h*x) tends to delta*(1-x**2).
+    h = np.sqrt(2*delta / (np.sin(theta)*np.sin(inc)))
+    for limb, mean in [((0., 0.), 2*delta/3), ((1., 0.), 8*delta**2/15),
+                       ((2., -1.), 16*delta**3/35)]:
+        k = visibility(theta, inc, 6, limb)
+        np.testing.assert_allclose(k, h*mean/np.pi, rtol=3e-6, atol=0.)
+
+
+def test_short_arc_against_rotation():
+    inc = np.pi/6
+    theta = inc + np.pi/2 - .002
+    alpha = np.pi*(np.arange(65536) + .5)/65536
+    mu = np.cos(theta)*np.cos(inc) + np.sin(theta)*np.sin(inc)*np.cos(alpha)
+    ref = (np.maximum(mu, 0.)**3 * np.cos(25*alpha)).mean()
+    k = visibility([0., theta, np.pi], inc, 40, (2., -1.))
+    np.testing.assert_allclose(k[1, 25], ref, rtol=1e-10, atol=0.)
+    np.testing.assert_array_equal(k[[0, 2], 1:], 0.)
+
+
 def test_direct_rotating_disk():
     rng = np.random.default_rng(34)
     theta, phi = rng.uniform([0., 0.], [np.pi, 2*np.pi], (17, 2)).T
