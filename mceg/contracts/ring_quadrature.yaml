@@ -1,0 +1,65 @@
+schema_version: "0.6"
+model:
+  id: exodepot.ring_quadrature
+  name: Paired longitude contrasts
+  description: Construct a row per ring for a specified longitude profile and another set of rows for the orthogonalized phase control.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: dac672a70d83accb2ba7b9b71e4e5a5612f8f505
+    entry_points: [methods/ring_quadrature/ring_quadrature.py:ring_quadrature]
+assumptions:
+  - statement: Angles in radians and uniform pixel weights within each ring. Both centered directions must be resolved.
+    evidence: [test]
+limitations:
+  - statement: Orthogonalization can change harmonic content on sparse rings. It does not enforce equal detector response or prior variance.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic examples only., evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ring_quadrature/ring_quadrature.py: 1fc2bcf25f335daaa6bff8aaaa14c89a1758da0fcd90b98f62ef994993b24954
+contexts:
+  - id: cpu
+    scope: &scope Two harmonics on uniform rings of 9 and 13 pixels and a separate pair of 4 uniform and 6 unevenly spaced pixels.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/ring_quadrature
+claims:
+  - id: directions
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: The uniform harmonic and irregular least-squares controls agree with their references within 2e-15 absolute error.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Three tests passed, including orthogonality, offset removal and rejection of unresolved pairs.
+    sources: [&driver methods/ring_quadrature/test_ring_quadrature.py]
+    artifacts:
+      - {source: *driver, sha256: ba8dda976b28949fde7b82424bfad71b300a7d509d8b0c7e2da93349d63ebc1e}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Inspected and ran the NumPy checks on CPU.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with explicit real Fourier series and with the normalized residual after regressing the phase control on an intercept and the primary contrast.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: directions
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: reference, revision: "1", description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
