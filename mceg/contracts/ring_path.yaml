@@ -1,0 +1,65 @@
+schema_version: "0.6"
+model:
+  id: exodepot.ring_path
+  name: Closed latitude paths
+  description: Maximize the minimum contrast along one turn with adjacent latitude changes at longitude knots.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 844c85647c0ae6756d53dce084366e956c0683e6
+    entry_points: [methods/ring_path/ring_path.py:ring_path]
+assumptions:
+  - statement: The common longitude grid is periodic. Ordered ring indices define adjacency. The path uses each longitude cell once.
+    evidence: [test]
+limitations:
+  - statement: Grid paths do not enumerate arbitrary continuous curves or account for unresolved spatial structure.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic grids only., evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/ring_path/ring_path.py: a26702bde1ae84bf7a2f3bbd316d803e5a1dba7b8c0aebe776e27e386ab7037d
+contexts:
+  - id: cpu
+    scope: &scope Twenty-four synthetic grids with three latitudes and five longitudes plus small deterministic examples.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/ring_path
+claims:
+  - id: paths
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: Dynamic programming agrees with exhaustive enumeration of closed paths on the tested random grids.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed. All 24 enumerated maxima were recovered exactly within the fixed and independent bounds.
+    sources: [&driver methods/ring_path/test_ring_path.py]
+    artifacts:
+      - {source: *driver, sha256: ac580c1551ec6be95313490dfe9f44968df3fac85b1918c478b6b965af8af2b0}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Inspected and ran the synthetic checks.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Enumerate adjacent cyclic sequences of cell latitudes and score both endpoints of every cell.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: paths
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: enumeration, revision: "1", description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
