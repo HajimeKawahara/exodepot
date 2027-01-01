@@ -1,0 +1,66 @@
+schema_version: "0.6"
+model:
+  id: exodepot.pilot_metric
+  name: Fixed mass from local precision matrices
+  description: Compute an inverse mass and inspect local squared frequencies at included and held-out points.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 98b896528c20531449a3c5c48b4e2ed91ef7fd5e
+    entry_points: [methods/pilot_metric/pilot_metric.py:pilot_metric]
+assumptions:
+  - statement: Each real positive definite precision uses the same coordinates and nonnegative weights have positive sum.
+    evidence: [test]
+limitations:
+  - statement: The finite set of linearized spectra cannot establish the stability or mixing of a nonlinear chain.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic curvature matrices only., evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/pilot_metric/pilot_metric.py: 3697e0251bf8ca8d89d1776cd43ee59b5accd6a80a224db1fe56c9c3f41a2441
+contexts:
+  - id: cpu
+    scope: &scope A diagonal pair with a factor of 10000 and seven five-dimensional matrices before and after a coordinate change.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/pilot_metric
+claims:
+  - id: spectrum
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: The transformed spectra and inverse identity agree within 1e-12 absolute error in the five-dimensional checks. Including the diagonal holdout reduces the maximum squared frequency from 10000 to less than 2.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result All three tests passed. The checks include a point with zero weight and rejection of a singular held-out matrix.
+    sources: [&driver methods/pilot_metric/test_pilot_metric.py]
+    artifacts:
+      - {source: *driver, sha256: 4decb3c4038b8bbeea9fe6900a2310c8f0acf12b1e2b9e8f89e3f33f78b741d3}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the synthetic CPU checks.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare NumPy whitening with a direct generalized eigensolver in SciPy. Test the two diagonal spectra against analytic results.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: spectrum
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: generalized, revision: "1", description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
