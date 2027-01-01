@@ -1,0 +1,57 @@
+schema_version: '0.6'
+model:
+  id: exodepot.section_floor
+  name: Lower bound on the maximum absolute anchored response
+  description: Check a signed combination of real quadratic sections by exact monomial bounds.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 0b9a7654115b4cb697b7ad22d8b8ada367b32f6b
+    entry_points: [methods/section_floor/check.py:power_floor]
+assumptions:
+  - statement: Supplied numbers are exact. Only centered axis quadratics and complete selected pairs enter the unit box.
+    evidence: [test]
+limitations:
+  - statement: The bound can be loose. Errors in the sampled responses and the interpolation are outside its scope.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic sections, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/section_floor/check.py: 1d4a92ed1abc54e257e45d7d95073520c9aeb170370ff981fe63e019dec963b0
+contexts:
+  - id: cpu
+    scope: &scope Synthetic one and three dimensional boxes and exact input semantics
+    settings: {python: "3.12.2", rerun: python -m pytest -q methods/section_floor}
+claims:
+  - {id: comparison, revision: '1', kind: numerical_verification, scope: *scope, statement: Synthetic lower bounds agree with exact expected values.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed including an interaction with all powers and a separate axis attaining six sevenths.
+    sources: [&driver methods/section_floor/test_check.py]
+    artifacts:
+      - {source: *driver, sha256: 6f3a1a92ff203ece40a38529dfca5fd9f054085b8ee3bf72a79e65074a679551}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU examples only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check a signed difference, a tight corner, binary representation and invalid inputs.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
