@@ -1,0 +1,57 @@
+schema_version: '0.6'
+model:
+  id: exodepot.neutral_loading
+  name: Specific support for passive neutral loading
+  description: Control the density response to dilution by a neutral constituent at fixed pressure.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 86752f73399a55c3ad2742fef359cd4051f4fa6b
+    entry_points: [methods/neutral_loading/loading.py:loading]
+assumptions:
+  - statement: Atomic hydrogen, electrons of negligible mass and neutral particles at fixed temperature and ionization per H.
+    evidence: [test]
+limitations:
+  - statement: A change in the thermal state breaks the tie. The calculation supplies no source of stress.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic gas profiles, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/neutral_loading/loading.py: a1674836957092c6c4c18abb7a257850f1df8154252c8e855007aaecf19b657c
+contexts:
+  - id: cpu
+    scope: &scope Synthetic number ratios and three layer thermal profiles
+    settings: {python: "3.12.2", rerun: python -m pytest -q methods/neutral_loading}
+claims:
+  - {id: comparison, revision: '1', kind: numerical_verification, scope: *scope, statement: The loaded gas recovers the original pressure at unchanged mass density.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Seven tests passed including reconstruction to relative tolerance 1e-14 and limiting cases.
+    sources: [&driver methods/neutral_loading/test_loading.py]
+    artifacts:
+      - {source: *driver, sha256: d4cf0456221997b01b60e096697f9b9d6f71864fb50b44df5b545307d8bf6d8e}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU examples only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Reconstruct pressure in two mixtures and check analytic limits, sign and domain guards.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
