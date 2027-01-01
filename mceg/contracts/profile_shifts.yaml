@@ -1,0 +1,57 @@
+schema_version: '0.6'
+model:
+  id: exodepot.profile_shifts
+  name: Preserve discrete profile area under Doppler shifts
+  description: Normalize opposite velocity samples and compute linear interpolation weights with ExoJAX npgetix.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 6a39b3f70eb7bb74d7a5bda45a86b50c280f33fb
+    entry_points: [methods/profile_shifts/shifts.py:prepare]
+assumptions:
+  - statement: Even intrinsic profiles on reflection symmetric spectral quadrature with positive weights.
+    evidence: [test]
+limitations:
+  - statement: The physical centroid and an asymmetric line or boundary field need separate treatment.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic line tables, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/profile_shifts/shifts.py: d35a09f1efaeac2184287e388bedbdd77d677028233760a42c8d859fbb4623ac
+contexts:
+  - id: cpu
+    scope: &scope Two widths on a nonuniform velocity grid and a normalized two-bin example with invalid input controls
+    settings: {python: "3.12.2", rerun: python -m pytest -q methods/profile_shifts}
+claims:
+  - {id: comparison, revision: '1', kind: numerical_verification, scope: *scope, statement: The synthetic profiles retain the rest integral and reflect correctly at opposite shifts.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Fourteen tests passed including endpoint evaluation and an explicit even zero-shift reference.
+    sources: [&driver methods/profile_shifts/test_shifts.py]
+    artifacts:
+      - {source: *driver, sha256: 81d443950b8fc144fc77395713ae94c0931e2121fd971ad381e83d2aa3d87539}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic examples only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare opposite profiles and quadrature sums with the rest row and check hand-computed interpolants with ExoJAX f034fc9024267261d75c6d11c503eafc3c9f0280.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
