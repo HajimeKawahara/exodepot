@@ -1,0 +1,66 @@
+schema_version: "0.6"
+model:
+  id: exodepot.contrast_slice
+  name: One fixed contrast of a Gaussian field
+  description: Retain the Euclidean cost in white coordinates within an optional subspace.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: e4ccf318a465728daa7336419042955620754d3d
+    entry_points: [methods/contrast_slice/contrast_slice.py:contrast_slice]
+assumptions:
+  - statement: Real centered field with a fixed covariance root, resolved scalar contrast and orthonormal allowed axes.
+    evidence: [test]
+limitations:
+  - statement: The method enforces one exact constraint. Near-zero variance is rejected. The squared offset contributes to the penalty at nonzero targets.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic fields only., evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/contrast_slice/contrast_slice.py: cfdb5d84936af9763f1f5b3c3d2d0a27514abf33680ccb96f26029b6cca24410
+contexts:
+  - id: cpu
+    scope: &scope Nine field elements and six white coordinates, allowing all six, three or one dimension. Targets zero and -0.4.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/contrast_slice
+claims:
+  - id: moments
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: Conditional mean, conditional covariance, contrast and squared penalty match their independent expressions within 2e-13 absolute error.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Four tests passed, including a slice with no remaining directions and rejection of unresolved contrasts and invalid inputs.
+    sources: [&driver methods/contrast_slice/test_contrast_slice.py]
+    artifacts:
+      - {source: *driver, sha256: 050d2ac3b2c2f2af3ffe4cd68ed91a648472bbf1b1fa5cbfbaf402e9cf985cc4}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Inspected and ran the NumPy and SciPy checks on CPU.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Form the physical covariance and apply the scalar Gaussian conditioning formula. Compare the penalty with the standardized target squared plus residual cost.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: moments
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: reference, revision: "1", description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
