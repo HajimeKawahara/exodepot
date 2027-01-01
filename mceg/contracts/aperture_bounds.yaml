@@ -1,0 +1,57 @@
+schema_version: '0.6'
+model:
+  id: exodepot.aperture_bounds
+  name: Enclose an absolute normalized projection
+  description: Use integer summaries and rational interval arithmetic to bound a fixed weighted residual statistic.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: ae0fde346931bece2359a94bbfe90c04f27b9a8c
+    entry_points: [methods/aperture_bounds/bounds.py:block, methods/aperture_bounds/bounds.py:absolute_bounds]
+assumptions:
+  - statement: Genuine blocks from finite binary64 inputs, nearest-integer grid rounding and fixed positive weights.
+    evidence: [test]
+limitations:
+  - statement: Earlier calculations, model adequacy and measurement uncertainty are outside this calculation.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic projections, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/aperture_bounds/bounds.py: 89c2f11b0f112dc95d9f11f75b65c5bdfe6bfdda6eedd9cf68d81cdf081a3cf4
+contexts:
+  - id: cpu
+    scope: &scope Two weighted random blocks, near cancellation, binary ties, mixed grids and invalid inputs
+    settings: {python: "3.12.2", rerun: python -m pytest -q methods/aperture_bounds}
+claims:
+  - {id: comparison, revision: '1', kind: numerical_verification, scope: *scope, statement: The synthetic reference values lie within the reported bounds.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Eight tests passed including exact rational projections and all 64 sign combinations of one-step shifts on the cancellation example.
+    sources: [&driver methods/aperture_bounds/test_bounds.py]
+    artifacts:
+      - {source: *driver, sha256: dc958f02d49596a38835b0f932c57d5c51328a507c27a0029e006a0f576c49ed}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic examples only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare squared endpoints with exact squared scores, reverse block order and inspect invalid cases.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
