@@ -1,0 +1,57 @@
+schema_version: '0.6'
+model:
+  id: exodepot.convex_residual
+  name: Worst absolute error for one common mixture
+  description: Bracket the minimum over a finite convex hull with a signed contrast and a feasible mixture.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 92499acaf1fceb1b15c54f23d90e9b508bdf7c4d
+    entry_points: [methods/convex_residual/minimax.py:solve, methods/convex_residual/minimax.py:check]
+assumptions:
+  - statement: Each row is a vector of residuals. All components share one set of nonnegative weights summing to one.
+    evidence: [test]
+limitations:
+  - statement: The result applies to the supplied numbers. Floating proposals can leave a gap. Nonlinear mixing and input errors are outside the bounds.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic vectors only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/convex_residual/minimax.py: 3e14f5fd9c3f18c6ec1a008686e137babf2f8029b0dab49261433215ea7df619
+contexts:
+  - id: cpu
+    scope: &scope Synthetic minimax fits and rational checks
+    settings: {python: "3.12.2", rerun: python -m pytest -q methods/convex_residual}
+claims:
+  - {id: comparison, revision: '1', kind: numerical_verification, scope: *scope, statement: The checked interval brackets the analytic minimum and is narrow in the tested random cases.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Eleven tests passed. Explicit rational witnesses give 7/2 in the two-row case. Numerical proposals bracket it to within 1e-12 and the random-case gaps stay below 1e-8.
+    sources: [&driver methods/convex_residual/test_minimax.py]
+    artifacts:
+      - {source: *driver, sha256: b6bca92a3d2787c2181e410a2b17872bee4d48988272c5e4302590fa65ef6a9a}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU checks only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare explicit and numerical witnesses, test single rows, shared fractions, zero, invalid and ill-scaled inputs. A floating mixture need not be exact.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
