@@ -1,0 +1,57 @@
+schema_version: '0.6'
+model:
+  id: exodepot.profile_exchange
+  name: Shared transfer for overlapping lines
+  description: Compute mean intensities and local rate terms on a common quadrature.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 7b58e48286112c7b3cd07815c8516ad0c310c8f6
+    entry_points: [methods/profile_exchange/exchange.py:exchange]
+assumptions:
+  - statement: Positive bin weights and profiles normalized separately for every line and cell.
+    evidence: [test]
+limitations:
+  - statement: The caller supplies the formal solver. Cross derivatives and population convergence remain outside this test.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic slab problems, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/profile_exchange/exchange.py: 7e9c71c3746d2b544be7e9d181de6228c244304a2eb3db32a8852f2ac304eea7
+contexts:
+  - id: cpu
+    scope: &scope One homogeneous segment per cell with two profiles in three bins and a fixed incident intensity
+    settings: {python: "3.12.2", rerun: python -m pytest -q methods/profile_exchange}
+claims:
+  - {id: comparison, revision: '1', kind: numerical_verification, scope: *scope, statement: The shared calculation closes the synthetic slab balance and returns the local emissivity response.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Nine tests passed including coincident and zero strengths, conservation and the diagonal emission derivative.
+    sources: [&driver methods/profile_exchange/test_exchange.py]
+    artifacts:
+      - {source: *driver, sha256: 8828f2c70cdde74f86488cf12844cfcca19abfffaad092dc484da960537bbf7b}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic examples only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare the unseparated energy and finite emissivity changes to the returned rate terms. Check the single effective line limit.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
