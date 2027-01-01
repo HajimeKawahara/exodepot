@@ -1,0 +1,71 @@
+schema_version: "0.6"
+model:
+  id: exodepot.fixed_response
+  name: Fixed Gaussian instrument response
+  description: Precompute ExoJAX broadening and sampling on unit vectors for repeated row spectra.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 741c309cd225b2a5043bdcd597810f3d7d332e40
+    entry_points: [methods/fixed_response/fixed_response.py:response_matrix]
+assumptions:
+  - statement: Fixed grids, Gaussian width and radial velocity. Positive increasing log-spaced input wavenumbers.
+    evidence: [test]
+limitations:
+  - statement: Dense storage scales as input times output size. Derivatives are taken at fixed response. Zero padding attenuates edges.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic inputs only., evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/fixed_response/fixed_response.py: da36761c94e53cf9699fb6a3356531c633c5c5130b60ba9ef064fa53bde4831d
+      methods/gray_emission/gray.py: 3b7ce90f5e4d17f81dd1a44a21411f0db67dd9e60a9d6bc03f9e4644bb358fbf
+contexts:
+  - id: synthetic
+    scope: &scope "CPU and A100 float64, 130 input samples, 17 descending targets at -3.2 and +2.3 km/s, six gray columns with four layers and three rays at +2.3 km/s."
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      pytest: "8.3.3"
+      exojax_revision: f034fc9024267261d75c6d11c503eafc3c9f0280
+      rerun: JAX_PLATFORMS=cpu JAX_ENABLE_X64=true python -m pytest -q methods/fixed_response
+      gpu: JAX_PLATFORMS=cuda JAX_ENABLE_X64=true JAX_DEFAULT_MATMUL_PRECISION=highest python -m pytest -q methods/fixed_response
+claims:
+  - id: sampling
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: Cached and direct ExoJAX outputs agree within 2e-13 on five random spectra. Gray fluxes, a weighted quadratic score and its source, gas and cloud gradients agree within 2e-12.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: synthetic
+    scope: *scope
+    summary: &result Three tests passed on each device. The independent NumPy interpolation allows one coordinate rounding unit times the maximum local slope. The direct ExoJAX comparison uses the stated absolute tolerances.
+    sources: [&driver methods/fixed_response/test_fixed_response.py]
+    artifacts:
+      - {source: *driver, sha256: 8e93f0c75c70994adb7d77a006b31894665098e0ae06e9c6bb5a1bb18463a7be}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Inspected and ran the synthetic tests on both devices.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare unit responses with direct sampling after mixing the columns. Check NumPy convolution, edge loss and gradients.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: sampling
+    claim_revision: "1"
+    subject: code
+    context: synthetic
+    method: {id: direct, revision: "1", description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
