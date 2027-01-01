@@ -1,0 +1,57 @@
+schema_version: '0.6'
+model:
+  id: exodepot.mixture_ceiling
+  name: Quadratic score under common residual limits
+  description: Bound the score of a common mixture by a rational tangent and a curvature remainder.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: c840dac35e67ff0fca7fd7dadebaea95ac742bc7
+    entry_points: [methods/mixture_ceiling/ceiling.py:bound]
+assumptions:
+  - statement: All outputs share nonnegative weights summing to one. The score uses a symmetric matrix and every residual has the same absolute limit after scaling.
+    evidence: [test]
+limitations:
+  - statement: The upper bound alone does not show feasibility or control errors in the supplied numbers. Poor factors and prices can leave a gap.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic mixtures, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/mixture_ceiling/ceiling.py: 780e1ab98ba1b8d3dc9216ed09a8da06e41b2fde3943ddbd37df3475e86adee7
+contexts:
+  - id: cpu
+    scope: &scope Synthetic rational and floating quadratic coefficients
+    settings: {python: "3.12.2", rerun: python -m pytest -q methods/mixture_ceiling}
+claims:
+  - {id: comparison, revision: '1', kind: numerical_verification, scope: *scope, statement: The bound reaches the analytic maximum in the active example and covers the tested indefinite values.}
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Thirteen tests passed. At limit 1/4 the certificate gives 7/32 for x minus x squared over two. A perturbed indefinite example has factor error 1/100 and covers the sampled gains.
+    sources: [&driver methods/mixture_ceiling/test_ceiling.py]
+    artifacts:
+      - {source: *driver, sha256: 8627908e8423c04fe07820120c9763cb855b23e83ad36d9cec8e136c499ab19f}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU checks only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with an analytic maximum, rational attainable scores, degenerate inputs and explicit error terms.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: comparison
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
