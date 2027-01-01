@@ -1,0 +1,66 @@
+schema_version: "0.6"
+model:
+  id: exodepot.restricted_prior
+  name: Gaussian prior ratio on a fixed subspace
+  description: Evaluate normalized density ratios and the base prior second moment in white coordinates.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 686a956054f0fb3e3bfc78509007d5a4ea1ddb14
+    entry_points: [methods/restricted_prior/restricted_prior.py:restricted_prior]
+assumptions:
+  - statement: The original coefficients are standard normal and the new whitened basis has full column rank.
+    evidence: [test]
+limitations:
+  - statement: The prior moment does not determine overlap of actual posterior chains or recover absent modes.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], description: Synthetic Gaussian distributions only., evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/restricted_prior/restricted_prior.py: 823b9e07dc0784c1f8ddd494614eceadce1a0cea77c82ca6c556effa4b08246e
+contexts:
+  - id: cpu
+    scope: &scope A three-dimensional field restricted to a plane with 200 coefficient pairs and scalar Gaussian widths 0.8, 1, 1.25 and 2.
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      scipy: "1.17.1"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/restricted_prior
+claims:
+  - id: ratio
+    revision: "1"
+    kind: numerical_verification
+    scope: *scope
+    statement: The log density ratio agrees with the conditional Gaussian to 2e-13 and finite population fractions agree with quadrature to 1e-12 absolute error.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including a rotation, an infinite second moment and invalid or unresolved inputs.
+    sources: [&driver methods/restricted_prior/test_restricted_prior.py]
+    artifacts:
+      - {source: *driver, sha256: 8bb1eb8c6ac9b6f0da51638b894fba6f5e17ae208062c8359820aab8b00c5824}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Inspected and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Condition the physical covariance on its last coordinate. Compare the two SciPy log densities and independently integrate the squared ratio in one dimension.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: ratio
+    claim_revision: "1"
+    subject: code
+    context: cpu
+    method: {id: conditioning, revision: "1", description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
