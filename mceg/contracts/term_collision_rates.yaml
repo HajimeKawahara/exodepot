@@ -1,0 +1,67 @@
+schema_version: '0.6'
+model:
+  id: exodepot.term_collision_rates
+  name: Statistical splitting of term excitation rates
+  description: Conserve the total rate from each initial sublevel and reverse at actual level energies.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 487d40b22922b40ffe7d65e0f71aab0caa345745
+    entry_points: [methods/term_collision_rates/rates.py:split_excitation]
+assumptions:
+  - statement: Ordered noninterleaving terms and a thermal collider. All source sublevels have equal upward totals.
+    evidence: [test]
+limitations:
+  - statement: Statistical destination weights are a prescription. No microscopic recoupling or atomic data tested.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic term rates, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/term_collision_rates/rates.py: 0dbce8a0afc40d9025f8618f6cef249735b0669f63e19953293d87344a41f872
+      methods/thermal_reverse/rates.py: 15fe925b66f4242034cbdeb4ea11d5ca75b57b9c820d4ed122b9aad0f2a28a7d
+contexts:
+  - id: cpu
+    scope: &scope Synthetic two and five level examples with scalar and batch temperatures or rates
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      jax: "0.10.0"
+      exogibbs_revision: f839b668bf4bc00614a13ed17f2c871f98b47e51
+      rerun: JAX_PLATFORMS=cpu python -m pytest -q methods/term_collision_rates/test_rates.py
+claims:
+  - id: split
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The examples conserve the specified excitation totals and obey thermal detailed balance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including unequal weights, reverse temperature slope, a large gap and invalid inputs.
+    sources: [&driver methods/term_collision_rates/test_rates.py]
+    artifacts:
+      - {source: *driver, sha256: b7966b74b6597e06824540d2d9abfb0a9c6818c0c93d2e79146af9266095bd13}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU tests only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Check row totals, compare Boltzmann currents and thermal reverse at relative tolerance 1e-12 and differentiate a two-level example.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: split
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
