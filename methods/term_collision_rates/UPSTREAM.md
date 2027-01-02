@@ -8,8 +8,9 @@ energy gap. Internal transitions need separate input.
 The [O I check](../collision_coverage/uses/oxygen.md) recovers the input
 totals and LTE limit. Splitting excitation coefficients and splitting
 effective collision strengths give different rates at finite level
-separation. Keep the split opt-in for missing pairs. Preserve existing
-rows, including explicit zeros, and label estimates separately.
+separation. Keep the split opt-in. Distinguish a fallback from a table
+entry, including a reported zero. Version any change of source and keep
+the original choice reproducible.
 
 Next, compare with independently resolved J rates and test the driven
 populations. Recheck term totals if only part of a block is replaced.

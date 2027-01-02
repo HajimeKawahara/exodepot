@@ -1,0 +1,84 @@
+schema_version: '0.6'
+model:
+  id: exodepot.oi_electron_triplet
+  name: O I 777 nm electron excitation
+  description: A source choice for one comparison in ExoDepot.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 33da0849f0e4f0a77380b8313ab141940cb61341
+    entry_points: [methods/collision_coverage/pairs.py:coverage, methods/term_collision_rates/rates.py:split_excitation]
+assumptions:
+  - statement: Maxwellian electrons and statistical splitting by upper level degeneracy.
+    evidence: [comparison]
+limitations:
+  - statement: LS coupling leaves the individual J branches unresolved.
+    evidence: [comparison]
+domains:
+  - {kind: scientific_applicability, status: unknown, conditions: [], evidence: [comparison], description: No spectrum tested.}
+subjects:
+  - id: rates
+    implementation: *impl
+    selected_files:
+      methods/collision_coverage/pairs.py: 663ad3b00c4ea1e8267cc4fc45e12277f7544201c40b5f804a40dcd829e32d5b
+      methods/term_collision_rates/rates.py: fcacba2b50d2fd1e5ac9fbfae0ae40b4a82a6331f35390c521e0ef39dada5a56
+      methods/thermal_reverse/rates.py: 8b2740cebce2c8c4c630fba760e794bb06530a60b5f6302b2c088b5bbbc96942
+contexts:
+  - id: triplet
+    scope: &scope O I + e at 5000 K, one-based LS terms 4 to 6 and levels 6 to 8, 9, 10
+    settings:
+      temperature_K: 5000
+      quantity: excitation rate coefficient in cm^3/s
+      exogibbs_revision: f839b668bf4bc00614a13ed17f2c871f98b47e51
+      OI_e_rates_sha256: 12affbc4c47fd0dea31fa994301a0c959a521d0f5543e7bda4bfa223c3086ee7
+      metal_atoms_npz_sha256: 2c5edd32be37649101b1a28af55197d4d08d22f889c806eb27bee506c5f85862
+claims:
+  - id: accuracy
+    revision: '1'
+    kind: physical_validation
+    scope: *scope
+    statement: The split gives more accurate J-level coefficients than g-bar.
+evidence:
+  - id: comparison
+    kind: numerical_test
+    result: passed
+    scope: *scope
+    subject: rates
+    context: triplet
+    summary: The reader agreed with the g-bar formula within 1e-12 relative for the three unlisted pairs. The ratio of the summed split to g-bar rates was 0.603785.
+    sources:
+      - &note methods/collision_coverage/uses/oxygen.md
+      - https://arxiv.org/abs/astro-ph/0609684
+      - https://github.com/barklem/public-data/blob/cd2f54ed46687659017b343763e95478ed93653e/inelastic-O+e/OI+e_rates
+      - https://github.com/HajimeKawahara/exojax-escape/blob/d9cbb014d6724d45e74252bf6848c0e0ac586fc8/src/escape/data/metal_atoms.npz
+      - https://github.com/HajimeKawahara/exojax-escape/blob/d9cbb014d6724d45e74252bf6848c0e0ac586fc8/src/escape/metal_atom.py
+    artifacts:
+      - {source: *note, sha256: c8c45d352a6b5e6f4a8135a5768de51fca1eb0aa1911f1fc9f7af69d6f4b1e9b}
+    provenance: {role: primary, location: *note, inspection: inspected, note: Compared the two prescriptions in float64 on CPU.}
+assessments:
+  - id: physical
+    kind: evidence_support
+    origin: reviewed
+    claim: accuracy
+    claim_revision: '1'
+    subject: rates
+    context: triplet
+    method: {id: comparison, revision: '1', description: Look for independent J-resolved validation.}
+    evidence: [comparison]
+    status: unknown
+    reasons: [Neither detailed balance nor a ratio between estimates tests physical accuracy.]
+decisions:
+  - id: triplet_trial
+    revision: '1'
+    question: Which electron excitation source should the comparison use for the three pairs?
+    scope: *scope
+    subject: rates
+    context: triplet
+    options:
+      - {id: g_bar, description: Reproduce the exojax-escape fallback.}
+      - {id: ls_split, description: Split the Barklem rate with weights 3:5:7.}
+    selected: ls_split
+    reasons: [The source resolves this term transition and the reference reader has only estimates here.]
+    basis:
+      - {kind: assessment, id: physical, sha256: b38458bcc58de071bc470403a259a9701cb9d8b496894c2867daf162d3df3b91}
+    limitations: [Comparison only. No default change or extrapolation.]
+    reconsider_when: [Independent J-resolved electron data become available.]

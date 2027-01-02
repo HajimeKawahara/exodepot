@@ -51,7 +51,10 @@ with $\theta=E/k_B$ in K and $C$ given by `COLLISION_CONSTANT`.
 The largest $|q_{\rm split}/q_{\rm table}-1|$ was 6.54% at 5,000 K and 28.14%
 at 1,000 K. STOUT partitions Υ by weight for the ground term.
 The split here assigns equal excitation totals to its three sublevels.
-The Boltzmann factor depends on the sublevel. Preserve existing rows.
+The Boltzmann factor depends on the sublevel. These are differences
+between prescriptions with shared source data. They do not rank accuracy.
+All 31 pairs have table knots at both temperatures. At 100,000 K all
+31 are outside the table, even though the reader returns endpoint values.
 
 Using only the split table at all eight temperatures, each source
 sublevel recovered its term excitation totals within 1e−13 relative.
@@ -61,6 +64,28 @@ At 5,000 K we fixed the upward rates and differentiated through
 the reverse rates and GTH. Both JAX modes matched p(θ − ⟨θ⟩)/T² within 5.3e−13
 relative. This tests thermal consistency. J-resolved branching,
 other colliders and the higher levels remain open.
+
+## Changing the source for the 777 nm triplet
+
+Keep the published inputs and the original model reproducible. A new
+model can select a different source. The 31 overlaps above concern rates
+derived from tabulated Υ. The three triplet rates instead come from the
+reader's g-bar approximation. No triplet row would be displaced.
+
+At 5,000 K compare the sum of `electron_collision_coefficients(atom, T)`
+over `[5, 7:10]` with the same slice of `split_excitation` above
+(zero-based, cm³/s). The split assigns 3/15, 5/15 and 7/15 of the
+Barklem term rate. Its sum divided by the g-bar sum was 0.603785.
+Both choices obey detailed balance. Independent evaluation of the
+reader's formula agreed with its JAX output within 1e−12 relative.
+This ratio concerns excitation coefficients only.
+
+The [MCEG decision](oxygen_selection.yaml) selects the LS estimate for
+this comparison. Keep g-bar as the baseline. In a trial calculation
+replace the three pairs together, derive the reverse rates from the same
+choice and leave other colliders unchanged. Do not add two estimates of
+the same electron process. A source zero also needs an explicit decision
+before it can displace a nonzero approximation.
 
 ## Distribution decision
 
