@@ -1,0 +1,64 @@
+schema_version: '0.6'
+model:
+  id: exodepot.transit_channels
+  name: Transit attenuation and emission in log flux
+  description: Split a strip-resolved cube by channel and average both insertion orders in flux space.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 95917a3d3d7931f2e53f16903f1b1133584601f6
+    entry_points: [methods/transit_channels/channels.py:split_sky, methods/transit_channels/channels.py:log_channels]
+assumptions:
+  - statement: The channel axis follows phase. Flux fractions use a common continuum and each admitted flux is positive.
+    evidence: [test]
+limitations:
+  - statement: The caller supplies the layout. A wrong axis with the same length can pass a sum check.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic transit channels, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/transit_channels/channels.py: 272f199cba3047daceed3f9718d85fffda593091698653b4bd5f7258a08e9b8a
+contexts:
+  - id: cpu
+    scope: &scope Synthetic strip signals and scalar or broadcast log contrasts
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      rerun: python -m pytest -q methods/transit_channels
+claims:
+  - id: split
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: Both synthetic channels agree with explicit strip integration and preserve the total log signal to the tested tolerance.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Five tests passed including equal axis lengths, direct strip integration, cancellation, weak emission and invalid layouts or flux.
+    sources: [&driver methods/transit_channels/test_channels.py]
+    artifacts:
+      - {source: *driver, sha256: 0189888f7424420080d8c097886e358cdb513e4d862b1dd24e4738e89108b176}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU tests only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Test channel support and compare each marginal against direct detector values and known limits.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: split
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
