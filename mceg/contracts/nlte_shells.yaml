@@ -5,7 +5,7 @@ model:
   description: Solve radiation and level populations together.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 217fb05ff9e069fd735b67586c367ec81f89f221
+    revision: 0f4541600535a3d424d3e700bbf8373059967d8d
     entry_points:
       - methods/nlte_shells/nlte.py:solve_nlte
       - methods/nlte_shells/nlte.py:two_level_rates
@@ -26,7 +26,7 @@ subjects:
     implementation: *impl
     selected_files:
       methods/nlte_shells/nlte.py: 521b10e6fe53a42f7f00dc2f51198eeecf792e962f916ae43f481834458be1dc
-      methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
+      methods/differentiable_gth/gth.py: 4501d3a5139fd27684af1e8c1d35b31946acb4bb13b1ccc62579b5de821e60ae
       methods/spherical_shell_transfer/spherical.py: d21f7825e3cb48e1754e6ca671282296426b35cb5f2bdb63ccfe007d86cf49c9
 contexts:
   - id: cpu

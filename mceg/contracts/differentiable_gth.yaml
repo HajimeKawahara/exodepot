@@ -5,14 +5,14 @@ model:
   description: Stationary level populations in a closed rate network.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 8b41d2be1a5a6a4ada574b976d136f0f7d35370c
+    revision: 0f4541600535a3d424d3e700bbf8373059967d8d
     entry_points:
       - methods/differentiable_gth/gth.py:populations
 assumptions:
   - statement: Irreducible rates with zero diagonal and positive total density.
     evidence: [test]
 limitations:
-  - statement: No continuum sources or sinks.
+  - statement: No continuum sources or sinks. Exit sums, reciprocals and relative populations must be representable.
     evidence: [test]
 domains:
   - kind: scientific_applicability
@@ -24,24 +24,25 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
+      methods/differentiable_gth/gth.py: 4501d3a5139fd27684af1e8c1d35b31946acb4bb13b1ccc62579b5de821e60ae
 contexts:
   - id: cpu
-    scope: &scope Stiff three-state network in three index orders
+    scope: &scope Three-state tree checks, a driven cycle at three common scales and a shared level with fast and slow branches
     settings:
       python: "3.12.2"
-      numpy: "2.5.5"
-      pytest: "9.2.0"
-      jax: "0.12.2"
-      jaxlib: "0.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      jax: "0.10.0"
+      jaxlib: "0.10.0"
+      precision: float64
       backend: cpu
       rerun: "JAX_PLATFORMS=cpu python -m pytest -q methods/differentiable_gth/test_gth.py"
 claims:
   - id: tree
-    revision: '1'
+    revision: '2'
     kind: numerical_verification
     scope: *scope
-    statement: Populations and directional and adjoint derivatives agree with spanning trees to relative tolerances 2e-14 and 2e-13 respectively.
+    statement: Populations and first derivatives in both differentiation modes agree with analytic values to relative tolerances 2e-14 and 2e-13 respectively.
 evidence:
   - id: test
     kind: numerical_test
@@ -49,11 +50,11 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result 6 passed. All permutations tested passed, including rates from 1e-20 to 1e9.
+    summary: &result Ten tests passed. Common factors of 1e-200, 1 and 1e200 gave fractions [0.4, 0.4, 0.2]. The two branches at 1e-200 and 1e200 gave equal populations.
     sources: [&driver methods/differentiable_gth/test_gth.py]
     artifacts:
       - source: *driver
-        sha256: 444340727cef9a50e7788c3f59f9f9766fe6b86389caa708c93a51946525988b
+        sha256: 3c130059070bb8e218225f20972eea363a39dd6834eb92630b2145ced08c4baf
     provenance:
       role: primary
       location: *driver
@@ -63,16 +64,16 @@ evidence:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &check Compare positive elimination with a direct polynomial in the rates.
+        method: &check Compare with spanning trees in three index orders, direct balance for the driven cycle and pair ratios for the shared level.
 assessments:
   - id: checked
     kind: evidence_support
     origin: reviewed
     claim: tree
-    claim_revision: '1'
+    claim_revision: '2'
     subject: code
     context: cpu
-    method: {id: reference, revision: '1', description: *check}
+    method: {id: reference, revision: '2', description: *check}
     evidence: [test]
     status: supported
     reasons: [*result]

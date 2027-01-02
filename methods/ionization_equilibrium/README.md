@@ -1,6 +1,7 @@
 # Hydrogen ionization equilibrium
 
-In pure hydrogen the free electron density equals the proton density.
+For local statistical equilibrium in pure hydrogen, impose charge
+neutrality by setting the electron density equal to the proton density.
 At fixed $n_e$, the bound-to-proton ratios $b_i=n_i/n_p$ follow from
 a linear system. Find $z=\log(n_e/n_H)$ by bisecting
 $z+\log(1+\sum_i b_i)=0$ on $[-80,0]$. JAX differentiates the implicit

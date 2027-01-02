@@ -26,6 +26,8 @@ ray geometry to ExoJAX. The transfer solver and angular weights stay here.
 
 - [The LTE limit](methods/lte_gibbs_gth) connects Gibbs minimization to GTH
   through detailed balance and checks temperature derivatives.
+- [Local statistical equilibrium](methods/differentiable_gth/uses/driven_levels.md)
+  shows how spontaneous decay drives a current through three levels.
 - [Coupled NLTE](methods/nlte_shells) uses [GTH populations](methods/differentiable_gth)
   and [shell sweeps](methods/spherical_shell_transfer). For a prescribed
   radiation field, see [hydrogen charge balance](methods/ionization_equilibrium)
@@ -147,6 +149,8 @@ The [fifth Cleanup](cleanup/2026-12-29.md) traced a dominant surface
 mode through disk integration and restored exact zeros in visibility harmonics.
 The [sixth Cleanup](cleanup/2027-01-01.md) recovered grazing visibility
 moments and linked residual covariance to prediction errors on a moving trail.
+The [seventh Cleanup](cleanup/2027-01-02.md) checked statistical equilibrium
+under changes of rate units and identified a candidate for ExoGibbs.
 
 ## Sharing with ExoFamily and OrthRAMP
 

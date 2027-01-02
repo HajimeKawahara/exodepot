@@ -28,9 +28,12 @@ of two large or two tiny rates. Check for NaNs and test balance at your
 rate scales. Exit sums, reciprocals and relative populations must still
 fit in float64.
 
+The [three-level example](uses/driven_levels.md) connects thermal rates
+to a steady current and checks its effect on the populations.
 For charge feedback see [hydrogen ionization](../ionization_equilibrium).
 For rates that depend on the radiation from the gas see
 [coupled NLTE](../nlte_shells).
+
 Adapted with its tests from the MIT-licensed exojax-escape
 [metal level solver](https://github.com/HajimeKawahara/exojax-escape/blob/d9cbb014d6724d45e74252bf6848c0e0ac586fc8/src/escape/metal_atom.py#L224).
 

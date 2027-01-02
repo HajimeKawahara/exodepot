@@ -5,7 +5,7 @@ model:
   description: Split one ideal-gas species into levels and compare their mole fractions with stationary rate balance.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 0e30128f09f6b4f6bcf8158576671fbc60bdfa48
+    revision: 0f4541600535a3d424d3e700bbf8373059967d8d
     entry_points:
       - methods/lte_gibbs_gth/levels.py:split_levels
       - methods/differentiable_gth/gth.py:populations
@@ -28,7 +28,7 @@ subjects:
     implementation: *impl
     selected_files:
       methods/lte_gibbs_gth/levels.py: 2ce227417c462428aa201e232f0444d4f738979264dd73736b436d41dec16ff6
-      methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
+      methods/differentiable_gth/gth.py: 4501d3a5139fd27684af1e8c1d35b31946acb4bb13b1ccc62579b5de821e60ae
 contexts:
   - id: cpu
     scope: &scope Three levels of A in equilibrium with A2 at 2000 K and two levels of Na in curated-gas-v3 at 1800, 2500 and 3500 K, all at 1 bar
@@ -65,7 +65,7 @@ evidence:
       role: primary
       location: *driver
       inspection: inspected
-      note: Inspected both solvers and ran the tests, the README example and six GTH regression tests on CPU.
+      note: Inspected both solvers and ran the three LTE and ten GTH tests on CPU.
     reviews:
       - actor: ai
         human_verification: none

@@ -5,7 +5,7 @@ model:
   description: Complete an ordered rate matrix using ExoGibbs ideal level potentials.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: d529740492f38c008d2fe53f1e75d0d36b5f1a33
+    revision: 0f4541600535a3d424d3e700bbf8373059967d8d
     entry_points: [methods/thermal_reverse/rates.py:collision_matrix]
 assumptions:
   - statement: The strict lower triangle contains thermal de-excitations in order of increasing level energy.
@@ -20,7 +20,7 @@ subjects:
     implementation: *impl
     selected_files:
       methods/thermal_reverse/rates.py: 15fe925b66f4242034cbdeb4ea11d5ca75b57b9c820d4ed122b9aad0f2a28a7d
-      methods/differentiable_gth/gth.py: 8e30441146e0969e762dccca8e541ae506eb699b72e1ed959695f793baf553cb
+      methods/differentiable_gth/gth.py: 4501d3a5139fd27684af1e8c1d35b31946acb4bb13b1ccc62579b5de821e60ae
 contexts:
   - id: cpu
     scope: &scope Synthetic two and four level rates with positive temperatures and repeated energies
