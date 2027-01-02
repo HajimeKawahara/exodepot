@@ -1,0 +1,64 @@
+schema_version: '0.6'
+model:
+  id: exodepot.reduced_excitation
+  name: Positive electron excitation rates between temperature knots
+  description: Interpolate log effective strength at fixed transition energy using tabulated upward coefficients.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: a8644c4a719cf16e4fe7a4a4513f9786088ed19a
+    entry_points: [methods/reduced_excitation/rates.py:excitation]
+assumptions:
+  - statement: "Maxwellian electrons, fixed weights, positive rates and a power law for strength within each log temperature interval."
+    evidence: [test]
+limitations:
+  - statement: The synthetic tests do not resolve resonances or justify interpolation on actual atomic grids. Missing values and zeros need a separate policy.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Accuracy of actual atomic data between knots, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/reduced_excitation/rates.py: c4c2a2496cab7d997c810facefbcb2232d51a65f66e4bb0d67be6c2335b0a0e1
+contexts:
+  - id: cpu
+    scope: &scope "Three synthetic power laws, slopes 0, 0.6 and -0.3, on 1200 to 9700 K and a midpoint check"
+    settings:
+      python: '3.12.2'
+      numpy: '2.1.0'
+      rerun: python -m pytest -q methods/reduced_excitation
+claims:
+  - id: scaling
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The synthetic power laws are recovered within 2e-13 relative error and the midpoint includes the exponential threshold.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result All 15 tests passed including high gap endpoints, overflow, invalid rates and rejection of extrapolation.
+    sources: [&driver methods/reduced_excitation/test_reduced_excitation.py]
+    artifacts:
+      - {source: *driver, sha256: eed31d6dee507ce1fd61fc8a71c6c463b4ec55829ec686e18e79c4f161a0b7f5}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU fixtures only.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare with analytic Maxwellian temperature dependence for power law strengths. Check the geometric midpoint by hand.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: scaling
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: analytic, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]
