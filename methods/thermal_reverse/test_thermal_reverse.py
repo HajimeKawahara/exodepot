@@ -4,7 +4,17 @@ import numpy as np
 import pytest
 
 from methods.differentiable_gth.gth import populations
-from methods.thermal_reverse.rates import collision_matrix
+from methods.thermal_reverse.rates import collision_matrix, reverse_rate
+
+
+def test_reverse_rate_direction_and_overflow():
+    with jax.enable_x64():
+        delta = np.log(3.0)
+        inverse = jax.jit(reverse_rate)(
+            jnp.array([2.0, 6.0]), jnp.array([delta, -delta])
+        )
+        np.testing.assert_allclose(inverse, [6.0, 2.0], rtol=1e-14)
+        assert np.isnan(reverse_rate([-1, 0, 1], [0, np.inf, 1000])).all()
 
 
 def test_inverse_and_slope():
@@ -18,6 +28,19 @@ def test_inverse_and_slope():
         u = 16 * np.exp(-1.75)
         np.testing.assert_allclose(y, [[0, u], [4, 0]], rtol=1e-12)
         np.testing.assert_allclose(dy, [[0, u * 3500 / 2000**2], [0, 0]], rtol=1e-12)
+
+
+def test_small_boltzmann_factor_with_representable_rate():
+    with jax.enable_x64():
+
+        def upward(t):
+            return collision_matrix([[0, 0], [1e40, 0]], t, [0, 780], [1, 1])[0, 1]
+
+        value, slope = jax.jvp(upward, (1.0,), (1.0,))
+        expected = np.exp(40 * np.log(10) - 780)
+        np.testing.assert_allclose(value, expected, rtol=1e-12)
+        np.testing.assert_allclose(slope, expected * 780, rtol=1e-12)
+        np.testing.assert_allclose(jax.grad(upward)(1.0), expected * 780, rtol=1e-12)
 
 
 def test_thermal_and_driven():
@@ -54,5 +77,7 @@ def test_broadcast():
         down[:, 0, 1, 0] = [1.0, 4.0, 0.0]
         m = collision_matrix(down, t, [100.0, 500.0], [4, 8])
         assert m.shape == (3, 2, 2, 2)
-        np.testing.assert_allclose(m[:, :, 0, 1], down[:, :, 1, 0] * 2 * np.exp(-400 / t))
+        np.testing.assert_allclose(
+            m[:, :, 0, 1], down[:, :, 1, 0] * 2 * np.exp(-400 / t)
+        )
         np.testing.assert_allclose(m[:, :, 1, 0], down[:, :, 1, 0].repeat(2, axis=1))

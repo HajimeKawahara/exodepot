@@ -25,6 +25,13 @@ solving for populations. The [GTH example](test_thermal_reverse.py)
 tests thermal populations and departure under external excitation.
 See [Gibbs and GTH](../lte_gibbs_gth) for the equilibrium limit.
 
+For either direction, use `reverse_rate(forward, h_to - h_from)`.
+Multiplying twice by the half exponential keeps a representable product
+when the full exponential overflows or underflows. The [term split](../term_collision_rates/)
+uses this same rule. At a zero rate the one-sided slope is the multiplier
+when representable. A multiplier above the floating-point range gives a
+zero tangent there. Check rate derivatives separately at extreme gaps.
+
 Use consistent statistical weights and a common collider convention.
 Check for NaN on invalid inputs and for underflow at large energy gaps.
 Disconnected rates can leave populations undetermined. This calculation

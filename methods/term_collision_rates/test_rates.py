@@ -1,4 +1,5 @@
 import jax
+import jax.numpy as jnp
 import numpy as np
 import pytest
 
@@ -46,8 +47,22 @@ def test_large_gap_with_representable_reverse():
     with jax.enable_x64():
         f = split_excitation([[0, 1e-300], [0, 0]], [0, 1], 1.0, [0, 780], [1, 1])
         np.testing.assert_allclose(f[1, 0], np.exp(780 - 300 * np.log(10)), rtol=1e-12)
-        z = split_excitation(np.zeros((2, 2)), [0, 1], 1.0, [0, 780], [1, 1])
+        back = collision_matrix(f, 1.0, [0, 780], [1, 1])
+        np.testing.assert_allclose(back[0, 1], 1e-300, rtol=1e-12)
+        z = split_excitation(np.zeros((2, 2)), [0, 1], 1.0, [0, 2000], [1, 1])
         assert np.all(z == 0)
+
+
+def test_one_sided_slope_at_zero_excitation():
+    with jax.enable_x64():
+
+        def downward(rate):
+            q = jnp.zeros((2, 2)).at[0, 1].set(rate)
+            return split_excitation(q, [0, 1], 1000.0, [0, 500], [1, 2])[1, 0]
+
+        expected = np.exp(0.5) / 2
+        np.testing.assert_allclose(jax.jacfwd(downward)(0.0), expected, rtol=1e-12)
+        np.testing.assert_allclose(jax.grad(downward)(0.0), expected, rtol=1e-12)
 
 
 def test_reject_invalid_tables():

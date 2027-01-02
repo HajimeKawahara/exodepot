@@ -3,6 +3,8 @@
 import jax.numpy as jnp
 from exogibbs.thermo.levels import lte_level_potentials
 
+from methods.thermal_reverse.rates import reverse_rate
+
 
 def split_excitation(excitation, term, temperature_k, energy_k, weights):
     """Return thermal rates [..., source, destination] in the input units.
@@ -36,9 +38,7 @@ def split_excitation(excitation, term, temperature_k, energy_k, weights):
 
     i, j = jnp.triu_indices(e.size, 1)
     up = q[..., ids[i], ids[j]] * (g[j] / total[ids[j]])
-    delta = h[..., j] - h[..., i]
-    log_up = jnp.log(jnp.where(up > 0, up, 1.0))
-    down = jnp.exp(jnp.where(up > 0, log_up + delta, -jnp.inf))
+    down = reverse_rate(up, h[..., j] - h[..., i])
     out = jnp.zeros((*down.shape[:-1], e.size, e.size), dtype=down.dtype)
     out = out.at[..., i, j].set(up).at[..., j, i].set(down)
     valid &= jnp.isfinite(down).all(-1)

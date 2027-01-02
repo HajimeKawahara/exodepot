@@ -23,10 +23,10 @@ rate to the final term. Split it in proportion to the final statistical
 weights. The sum over destinations recovers the input for **each** source.
 For the reverse use the difference of
 [ExoGibbs level potentials](https://github.com/HajimeKawahara/exogibbs/blob/f839b668bf4bc00614a13ed17f2c871f98b47e51/src/exogibbs/thermo/levels.py)
-at each actual level energy. See also [thermal reverse](../thermal_reverse)
-for input de-excitation rates. Missing pairs and within-term rates give
-zero. Use a separate coverage mask to merge with existing data. Replace
-both directions together.
+at each actual level energy. The shared [reverse rate](../thermal_reverse)
+also handles input de-excitation rates. Missing pairs and within-term
+rates give zero. Use a separate [coverage mask](../collision_coverage)
+to merge with existing data. Replace both directions together.
 
 This statistical prescription does not calculate angular momentum
 recoupling. Interleaved terms, nonthermal colliders and competing fine
