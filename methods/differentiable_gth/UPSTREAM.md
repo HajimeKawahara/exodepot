@@ -16,6 +16,9 @@ in float64 with JAX 0.10.0. The [driven example](uses/driven_levels.md)
 checks a steady current outside LTE. Keep collision prescriptions, charge
 balance and radiation transport separate.
 
+The [O I check](../collision_coverage/uses/oxygen.md) extends the thermal
+test to thirteen levels and a table of LS excitation coefficients.
+
 Next, test the same two limits in ExoGibbs with no exodepot import.
 Retain the [weak-level derivative and invalid-input checks](test_gth.py).
 Large networks, accelerator precision and physical rate data remain open.

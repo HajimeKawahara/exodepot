@@ -28,6 +28,9 @@ ray geometry to ExoJAX. The transfer solver and angular weights stay here.
   through detailed balance and checks temperature derivatives.
 - [Local statistical equilibrium](methods/differentiable_gth/uses/driven_levels.md)
   shows how spontaneous decay drives a current through three levels.
+- [An O I electron collision audit](methods/collision_coverage/uses/oxygen.md)
+  separates missing rates from explicit zeros and tests a seven-term
+  approximation for thirteen levels.
 - [Coupled NLTE](methods/nlte_shells) uses [GTH populations](methods/differentiable_gth)
   and [shell sweeps](methods/spherical_shell_transfer). For a prescribed
   radiation field, see [hydrogen charge balance](methods/ionization_equilibrium)
@@ -61,6 +64,7 @@ python depot.py spherical "mean intensity"
 python depot.py --json Hα
 python depot.py --json "escape fraction"
 python depot.py --candidates
+python depot.py --candidates ExoGibbs "statistical equilibrium"
 python depot.py --missing-mceg
 git grep -in -e 'optical depth' -- methods
 ```

@@ -1,0 +1,65 @@
+schema_version: '0.6'
+model:
+  id: exodepot.collision_coverage
+  name: Missing collision rates
+  description: Separate missing pairs from temperature exclusions using table metadata.
+  implementation: &impl
+    repository: https://github.com/HajimeKawahara/exodepot
+    revision: 33da0849f0e4f0a77380b8313ab141940cb61341
+    entry_points: [methods/collision_coverage/pairs.py:coverage]
+assumptions:
+  - statement: One collider and one closed temperature interval per listed unordered pair.
+    evidence: [test]
+limitations:
+  - statement: A row can contain a zero. Coverage gives no bound on the effect of a missing pair.
+    evidence: [test]
+domains:
+  - {kind: scientific_applicability, status: unknown, description: Synthetic masks only, conditions: [], evidence: [test]}
+subjects:
+  - id: code
+    implementation: *impl
+    selected_files:
+      methods/collision_coverage/pairs.py: 663ad3b00c4ea1e8267cc4fc45e12277f7544201c40b5f804a40dcd829e32d5b
+contexts:
+  - id: cpu
+    scope: &scope A three-level table with a zero and an estimate and a five-level subset at six temperatures
+    settings:
+      python: "3.12.2"
+      numpy: "2.1.0"
+      pytest: "8.3.3"
+      rerun: python -m pytest -q methods/collision_coverage
+claims:
+  - id: masks
+    revision: '1'
+    kind: numerical_verification
+    scope: *scope
+    statement: The three masks agree exactly with direct lookup for each requested and excluded pair.
+evidence:
+  - id: test
+    kind: numerical_test
+    result: passed
+    subject: code
+    context: cpu
+    scope: *scope
+    summary: &result Eight tests passed including inclusive endpoints, an empty table and invalid inputs.
+    sources: [&driver methods/collision_coverage/test_pairs.py]
+    artifacts:
+      - {source: *driver, sha256: 2cf4fe1dfbfb7df1ae7da6a5b0a4e19e92b546e88dc007871aa2717bedd4dc39}
+    provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran the CPU tests.}
+    reviews:
+      - actor: ai
+        human_verification: none
+        scope: *scope
+        method: &check Compare every matrix entry with Python dictionary membership and scalar bounds.
+assessments:
+  - id: checked
+    kind: evidence_support
+    origin: reviewed
+    claim: masks
+    claim_revision: '1'
+    subject: code
+    context: cpu
+    method: {id: reference, revision: '1', description: *check}
+    evidence: [test]
+    status: supported
+    reasons: [*result]

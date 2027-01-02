@@ -5,8 +5,8 @@ model:
   description: Complete an ordered rate matrix using ExoGibbs ideal level potentials.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 0f4541600535a3d424d3e700bbf8373059967d8d
-    entry_points: [methods/thermal_reverse/rates.py:collision_matrix]
+    revision: 33da0849f0e4f0a77380b8313ab141940cb61341
+    entry_points: [methods/thermal_reverse/rates.py:reverse_rate, methods/thermal_reverse/rates.py:collision_matrix]
 assumptions:
   - statement: The strict lower triangle contains thermal de-excitations in order of increasing level energy.
     evidence: [test]
@@ -19,7 +19,7 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/thermal_reverse/rates.py: 15fe925b66f4242034cbdeb4ea11d5ca75b57b9c820d4ed122b9aad0f2a28a7d
+      methods/thermal_reverse/rates.py: 8b2740cebce2c8c4c630fba760e794bb06530a60b5f6302b2c088b5bbbc96942
       methods/differentiable_gth/gth.py: 4501d3a5139fd27684af1e8c1d35b31946acb4bb13b1ccc62579b5de821e60ae
 contexts:
   - id: cpu
@@ -43,10 +43,10 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Four tests passed including temperature slopes and a higher excited fraction with added pumping.
+    summary: &result Six tests passed including both rate directions and a finite excitation rate and temperature slope at a gap of 780 kT.
     sources: [&driver methods/thermal_reverse/test_thermal_reverse.py]
     artifacts:
-      - {source: *driver, sha256: 4593d417126f78ea5af0d777fc50ba0b04062311b886339a5a8d21eb1c637650}
+      - {source: *driver, sha256: c9cf74a3b027a2159462b2c633db8ecb5dadddf3adeda7a4babaffd5b7a239ce}
     provenance: {role: primary, location: *driver, inspection: inspected, note: Read and ran synthetic CPU tests.}
     reviews:
       - actor: ai

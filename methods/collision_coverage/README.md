@@ -30,3 +30,6 @@ importance of an omitted process.
 
 Original NumPy implementation under the repository MIT license.
 Run `python -m pytest -q methods/collision_coverage` from the root.
+
+[O I electron collision audit](uses/oxygen.md) ·
+[Scoped MCEG record](../../mceg/contracts/collision_coverage.yaml)

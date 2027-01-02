@@ -5,13 +5,13 @@ model:
   description: Conserve the total rate from each initial sublevel and reverse at actual level energies.
   implementation: &impl
     repository: https://github.com/HajimeKawahara/exodepot
-    revision: 487d40b22922b40ffe7d65e0f71aab0caa345745
+    revision: 33da0849f0e4f0a77380b8313ab141940cb61341
     entry_points: [methods/term_collision_rates/rates.py:split_excitation]
 assumptions:
   - statement: Ordered noninterleaving terms and a thermal collider. All source sublevels have equal upward totals.
     evidence: [test]
 limitations:
-  - statement: Statistical destination weights are a prescription. No microscopic recoupling or atomic data tested.
+  - statement: The synthetic tests do not establish microscopic branching ratios for an atom.
     evidence: [test]
 domains:
   - {kind: scientific_applicability, status: unknown, description: Synthetic term rates, conditions: [], evidence: [test]}
@@ -19,8 +19,8 @@ subjects:
   - id: code
     implementation: *impl
     selected_files:
-      methods/term_collision_rates/rates.py: 0dbce8a0afc40d9025f8618f6cef249735b0669f63e19953293d87344a41f872
-      methods/thermal_reverse/rates.py: 15fe925b66f4242034cbdeb4ea11d5ca75b57b9c820d4ed122b9aad0f2a28a7d
+      methods/term_collision_rates/rates.py: fcacba2b50d2fd1e5ac9fbfae0ae40b4a82a6331f35390c521e0ef39dada5a56
+      methods/thermal_reverse/rates.py: 8b2740cebce2c8c4c630fba760e794bb06530a60b5f6302b2c088b5bbbc96942
 contexts:
   - id: cpu
     scope: &scope Synthetic two and five level examples with scalar and batch temperatures or rates
@@ -43,16 +43,16 @@ evidence:
     subject: code
     context: cpu
     scope: *scope
-    summary: &result Five tests passed including unequal weights, reverse temperature slope, a large gap and invalid inputs.
+    summary: &result Six tests passed including the one-sided derivative at zero and recovery of 1e-300 after two reversals at a gap of 780 kT.
     sources: [&driver methods/term_collision_rates/test_rates.py]
     artifacts:
-      - {source: *driver, sha256: b7966b74b6597e06824540d2d9abfb0a9c6818c0c93d2e79146af9266095bd13}
+      - {source: *driver, sha256: 27c246257cd53b740201c290a9ac26143cf38e054f5e90ea66670eb7cee52d38}
     provenance: {role: primary, location: *driver, inspection: inspected, note: Synthetic CPU tests only.}
     reviews:
       - actor: ai
         human_verification: none
         scope: *scope
-        method: &check Check row totals, compare Boltzmann currents and thermal reverse at relative tolerance 1e-12 and differentiate a two-level example.
+        method: &check Check row totals, independent Boltzmann currents and analytic slopes. The round trip shares reverse_rate.
 assessments:
   - id: checked
     kind: evidence_support
@@ -61,7 +61,7 @@ assessments:
     claim_revision: '1'
     subject: code
     context: cpu
-    method: {id: reference, revision: '1', description: *check}
+    method: {id: reference, revision: '2', description: *check}
     evidence: [test]
     status: supported
     reasons: [*result]
