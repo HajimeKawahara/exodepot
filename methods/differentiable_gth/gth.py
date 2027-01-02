@@ -6,7 +6,7 @@ import jax.numpy as jnp
 
 @jax.jit
 def populations(total_rate, species_density):
-    """Solve closed local SE by positive GTH elimination, rates [from,to].
+    """Solve closed local statistical equilibrium by GTH, rates [from,to].
 
     Grassmann, Taksar & Heyman (1985), Operations Research 33, 1107.
     Irreducible nonnegative rates are required. External ionization
@@ -36,6 +36,17 @@ def populations(total_rate, species_density):
     return jnp.where(valid, p, jnp.nan)
 
 
+def _pivot_update(active, column, row, reciprocal):
+    # Mask before multiplying so inactive entries cannot overflow in the transpose.
+    column = jnp.where(active, column, 0.0)[:, None]
+    row = jnp.where(active, row, 0.0)
+    # For c*r/loss, scale down the larger rate or scale up the smaller one.
+    scale_column = (column > row) == (reciprocal < 1.0)
+    first = jnp.where(scale_column, column, row)
+    second = jnp.where(scale_column, row, column)
+    return (first * reciprocal) * second
+
+
 def _gth_factors(rate):
     """Retain each pivot row/column after its last update."""
     size = rate.shape[0]
@@ -45,10 +56,10 @@ def _gth_factors(rate):
         reduced, inverse = state
         current = size - 1 - step
         active = indices < current
-        reciprocal = 1 / jnp.sum(jnp.where(active, reduced[current, :], 0.0))
-        update = reduced[:, current, None] * reduced[current, None, :] * reciprocal
-        reduced = reduced + jnp.where(active[:, None] & active[None, :], update, 0.0)
-        return reduced, inverse.at[current].set(reciprocal)
+        row, column = reduced[current, :], reduced[:, current]
+        reciprocal = 1 / jnp.sum(jnp.where(active, row, 0.0))
+        update = _pivot_update(active, column, row, reciprocal)
+        return reduced + update, inverse.at[current].set(reciprocal)
 
     return jax.lax.fori_loop(0, size - 1, eliminate, (rate, jnp.ones(size)))
 
@@ -96,20 +107,17 @@ def _gth_populations_jvp(primals, tangents):
         # exactly the primal row and column used at this elimination step.
         row, column = reduced[current, :], reduced[:, current]
         row_change, column_change = derivative[current, :], derivative[:, current]
-        reciprocal, reciprocal_change = jax.jvp(
-            lambda r: 1 / jnp.sum(jnp.where(active, r, 0.0)),
-            (row,),
-            (row_change,),
-        )
+        reciprocal = inverse[current]
+        loss_change = jnp.sum(jnp.where(active, row_change, 0.0))
+        # Use the relative change in loss to avoid squaring the reciprocal.
+        reciprocal_change = -(loss_change * reciprocal) * reciprocal
         _, update_change = jax.jvp(
-            lambda c, r, reciprocal: c[:, None] * r[None, :] * reciprocal,
+            lambda c, r, s: _pivot_update(active, c, r, s),
             (column, row, reciprocal),
             (column_change, row_change, reciprocal_change),
         )
-        derivative = derivative + jnp.where(
-            active[:, None] & active[None, :], update_change, 0.0
-        )
-        return derivative, inverse_derivative.at[current].set(reciprocal_change)
+        inverse_derivative = inverse_derivative.at[current].set(reciprocal_change)
+        return derivative + update_change, inverse_derivative
 
     # Recompute per-pivot coefficient products in the transpose. Saving their
     # full outer products would otherwise reintroduce O(N^3) storage.

@@ -29,6 +29,38 @@ def test_general_rate_solution_and_gradient():
     np.testing.assert_allclose(derivative, finite, rtol=3e-8, atol=1e-12)
 
 
+@pytest.mark.parametrize("scale", [1e-200, 1.0, 1e200])
+def test_common_rate_scale_preserves_driven_populations_and_slopes(scale):
+    collisions = jnp.array([[0.0, 2.0, 6.0], [4.0, 0.0, 0.0], [8.0, 0.0, 0.0]])
+
+    def solve(u):
+        rates = (collisions * jnp.exp(u)).at[2, 1].set(4.0)
+        return populations(scale * rates, 1.0)
+
+    # Direct balance gives [8+a, 4+2a, 6] / (18+3a) with a = 4 exp(-u).
+    p, dp = jax.jvp(solve, (0.0,), (1.0,))
+    slope = np.array([2.0, -8.0, 6.0]) / 75
+    np.testing.assert_allclose(p, [0.4, 0.4, 0.2], rtol=2e-14)
+    np.testing.assert_allclose(dp, slope, rtol=2e-13)
+    np.testing.assert_allclose(jax.jacrev(solve)(0.0), slope, rtol=2e-13)
+
+
+def test_weak_branch_survives_elimination_of_the_shared_level():
+    # The branching fraction 2 -> 1 underflows, but the rate via 2 is finite.
+    fast, slow = 1e200, 1e-200
+    rates = jnp.array([[0, 0, fast], [0, 0, slow], [fast, slow, 0]])
+
+    def solve(u):
+        return populations(rates.at[1, 2].set(slow * jnp.exp(u)), 1.0)
+
+    # Pair balance gives relative populations [1, exp(-u), 1].
+    p, dp = jax.jvp(solve, (0.0,), (1.0,))
+    slope = np.array([1.0, -2.0, 1.0]) / 9
+    np.testing.assert_allclose(p, 1 / 3, rtol=2e-14)
+    np.testing.assert_allclose(dp, slope, rtol=2e-13)
+    np.testing.assert_allclose(jax.jacrev(solve)(0.0), slope, rtol=2e-13)
+
+
 @pytest.mark.parametrize("order", [(0, 1, 2), (1, 0, 2), (2, 1, 0)])
 def test_stiff_rate_derivatives_match_independent_three_state_tree_formula(order):
     rate = jnp.array([[0.0, 1e-12, 1e6], [1e-14, 0.0, 1e-20], [1e9, 1e-20, 0.0]])
